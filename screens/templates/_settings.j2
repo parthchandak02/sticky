@@ -1,0 +1,42 @@
+{# Shared bits for the Settings frames. Import with: {% import "_settings.j2" as ui %} #}
+
+{# Signal: four rising bars, ink when lit, pencil when not. #}
+{% macro bars(n, h=22) -%}
+<svg class="sig" width="{{ (h * 1.15)|round|int }}" height="{{ h }}" viewBox="0 0 23 20" aria-hidden="true">
+  {% for i in range(4) %}<rect x="{{ i * 6 }}" y="{{ 15 - i * 5 }}" width="4.5" height="{{ 5 + i * 5 }}" fill="{{ '#000' if i < n else '#aaa' }}"/>{% endfor %}
+</svg>
+{%- endmacro %}
+
+{% macro chevron() -%}
+<svg class="chev" width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M2 2l8 8-8 8" fill="none" stroke="#000" stroke-width="2.6"/></svg>
+{%- endmacro %}
+
+{% macro lock() -%}
+<svg class="lock" width="13" height="16" viewBox="0 0 13 16" aria-hidden="true"><rect x="1" y="7" width="11" height="8" fill="#000"/><path d="M3.5 7V4.5a3 3 0 0 1 6 0V7" fill="none" stroke="#000" stroke-width="2"/></svg>
+{%- endmacro %}
+
+{# A plain back target over the folio title, like the approve screen. #}
+{% macro back(to="back") -%}<div class="backzone" data-tap="{{ to }}"></div>{%- endmacro %}
+
+{% macro style(back=True) %}
+.backzone { position:absolute; left:0; top:0; width:300px; height:56px; z-index:2; }
+{% if back %}.folio .title { display:flex; align-items:center; gap:10px; }
+.folio .title::before { content:""; width:11px; height:11px; border-left:3px solid var(--ink); border-bottom:3px solid var(--ink); transform:rotate(45deg); margin-left:4px; }{% endif %}
+.kick { font-family:"News",serif; font-style:italic; font-size:20px; font-weight:500; line-height:1.1; }
+.sig { display:inline-block; vertical-align:baseline; }
+.chev { flex:none; }
+.facts { display:grid; grid-template-columns:auto 1fr; }
+.facts .k { padding-right:18px; }
+.facts > div { padding:7px 0 6px; border-top:1px solid var(--pencil); display:flex; align-items:baseline; gap:8px; }
+.facts > div:nth-child(-n+2) { border-top:2px solid var(--ink); }
+.facts .k { font-size:15px; font-weight:700; }
+.facts .v { font-family:"News",serif; font-size:22px; font-weight:600; line-height:1.05; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.facts .v small { font-family:"Sans"; font-size:15px; font-weight:600; color:var(--graphite); margin-left:6px; }
+.btn small { font-weight:600; font-size:15px; }
+.hold-dot { width:10px; height:10px; border-radius:50%; background:currentColor; display:inline-block; }
+.toast { left:50%; }
+{% endmacro %}
+
+{% macro toast(text) -%}
+{% if text %}<div class="toast"><span class="ok"><svg width="14" height="14" viewBox="0 0 16 16"><path d="M2 8.5l4 4 8-9" fill="none" stroke="#000" stroke-width="2.8"/></svg></span>{{ text }}</div>{% endif %}
+{%- endmacro %}

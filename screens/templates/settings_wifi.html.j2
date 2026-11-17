@@ -1,0 +1,77 @@
+{% extends "_layout.html.j2" %}
+{% import "_settings.j2" as ui %}
+{% block style %}
+{{ ui.style() }}
+.left { position:absolute; left:var(--m); top:52px; width:268px; bottom:22px; display:flex; flex-direction:column; }
+.net { display:flex; align-items:flex-end; justify-content:space-between; gap:10px; }
+.net .name { font-family:"News",serif; font-size:38px; font-weight:600; line-height:1; letter-spacing:-0.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.net .name.off { font-style:italic; font-weight:400; }
+.net .sig { margin-bottom:5px; flex:none; }
+.left .facts { margin-top:12px; }
+.left .facts .v { font-size:20px; }
+.acts { margin-top:auto; display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.acts .btn { padding:0 10px; height:50px; }
+.acts .wide { grid-column:1 / 3; }
+
+.split { position:absolute; left:310px; top:58px; bottom:22px; width:2px; background:var(--ink); }
+
+.list { position:absolute; left:332px; right:var(--m); top:50px; }
+.list .head { display:flex; align-items:baseline; justify-content:space-between; padding-bottom:4px; border-bottom:2px solid var(--ink); }
+.list .head span { font-size:15px; font-weight:600; color:var(--graphite); }
+.row { height:62px; display:flex; align-items:center; gap:14px; border-bottom:1px solid var(--pencil); }
+.row:last-child { border-bottom:none; }
+.row .sig { flex:none; }
+.row .who { min-width:0; flex:1; }
+.row .name { font-family:"News",serif; font-size:24px; font-weight:600; line-height:1.05; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:flex; align-items:center; gap:8px; }
+.row .tag { font-size:15px; font-weight:600; color:var(--graphite); margin-top:1px; }
+.row .tag b { color:var(--ink); font-weight:700; }
+.row .btn { height:46px; padding:0 14px; font-size:15px; }
+.row .join { display:flex; align-items:center; gap:10px; font-weight:700; font-size:16px; }
+.row.out .name { color:var(--graphite); font-style:italic; font-weight:500; }
+.empty { font-family:"News",serif; font-style:italic; font-size:22px; margin-top:16px; line-height:1.3; }
+{% endblock %}
+{% block body %}
+{{ ui.back() }}
+{% set s = d.status %}
+{% set w = d.wifi %}
+<section class="left">
+  <div class="kick">{{ 'On' if s.ssid else 'Not connected' }}</div>
+  <div class="net">
+    <div class="name {{ '' if s.ssid else 'off' }}">{{ s.ssid or 'No network' }}</div>
+    {% if s.ssid %}{{ ui.bars(s.bars, 24) }}{% endif %}
+  </div>
+  <div class="facts">
+    <div class="k">Signal</div><div class="v">{{ (s.rssi ~ ' dBm') if s.rssi is not none else '?' }}</div>
+    <div class="k">IP</div><div class="v">{{ s.ip or '?' }}</div>
+    <div class="k">Home</div><div class="v">{{ s.lan_ms or '–' }}</div>
+    <div class="k">Public</div><div class="v">{{ s.public_ms or '–' }}{% if s.tested %}<small>{{ s.tested }}</small>{% endif %}</div>
+    {% if s.channel %}<div class="k">Channel</div><div class="v">{{ s.channel }}</div>{% endif %}
+  </div>
+  <div class="acts">
+    <div class="btn line" data-tap="do:wifi_scan">Scan</div>
+    <div class="btn line" data-tap="do:wifi_test">Test</div>
+    <div class="btn dark wide" data-hold="do:portal"><span class="hold-dot"></span>Hold for setup hotspot</div>
+  </div>
+</section>
+<div class="split"></div>
+<section class="list">
+  <div class="head"><div class="kick">Networks</div><span>{{ ('scanned ' ~ w.scanned) if w.scanned else 'tap Scan to look around' }}</span></div>
+  {% for r in w.rows %}
+  {% if r.saved %}
+  <div class="row {{ '' if r.in_range else 'out' }}">
+    {{ ui.bars(r.bars, 20) }}
+    <div class="who"><div class="name">{{ r.ssid }}</div><div class="tag">{% if r.current %}<b>Connected</b>{% elif r.in_range %}Saved{% else %}Saved, not in range{% endif %}</div></div>
+    <div class="btn line" data-hold="wifi:forget:{{ r.ssid }}"><span class="hold-dot"></span>Hold to forget</div>
+  </div>
+  {% else %}
+  <div class="row" data-tap="wifi:pick:{{ r.ssid }}">
+    {{ ui.bars(r.bars, 20) }}
+    <div class="who"><div class="name">{{ r.ssid }}{% if r.secure %}{{ ui.lock() }}{% endif %}</div><div class="tag">{{ 'Password needed' if r.secure else 'Open network' }}</div></div>
+    <div class="join">Join{{ ui.chevron() }}</div>
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="empty">No networks yet. Tap Scan and the Sticky lists what it can hear.</div>
+  {% endfor %}
+</section>
+{% endblock %}

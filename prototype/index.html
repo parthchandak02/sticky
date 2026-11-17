@@ -102,6 +102,7 @@ html, body { height: 100%; background: radial-gradient(120% 90% at 50% 40%, #eef
     <li><b>Tap</b><span>cards, hearts, buttons</span></li>
     <li><b>Hold</b><span>the dial to allow</span></li>
     <li><b>Talk</b><span>hold the black key</span></li>
+    <li><b>Settings</b><span>the last page</span></li>
   </ul>
 </aside>
 <div class="ctrl">
@@ -167,7 +168,7 @@ async function show(id, mode = 'full') {
 
 function hint() {
   const d = deckOf(cur), i = M.deck.indexOf(d);
-  const name = { board: 'The Board', today: 'Today', countdown: 'Counting down', photo: 'Photos', note: 'Note' }[d] || '';
+  const name = { board: 'The Board', today: 'Today', countdown: 'Counting down', photo: 'Photos', note: 'Note', settings: 'Settings' }[d] || '';
   if (frame(cur).orient === 'portrait') return '<b>Reading</b>, tap the right side or swipe up to turn the page';
   if (cur === 'art') return '<b>Asleep</b>, press a button or tap to wake';
   return i >= 0 ? `<b>${name}</b>, page ${i + 1} of ${M.deck.length}` : '';

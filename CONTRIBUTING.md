@@ -38,7 +38,7 @@ drives every gesture and checks where each one lands.
 - **Demo data is fictional.** No real names, photos, places or dates in `screens/demo/`.
 - **Firmware updates must stay safe over the air.** Keep the trial boot, the checksum and the
   board tag; never break `ota::markGood()` being called after the first server frame.
-- **Tests pass** (`uv run pytest`, `proto_test.mjs` 19/19) and the firmware builds
+- **Tests pass** (`uv run pytest`, `proto_test.mjs` 38/38) and the firmware builds
   (`cd firmware && pio run`).
 
 After a visual change, refresh the README images with

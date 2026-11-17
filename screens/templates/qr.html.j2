@@ -1,0 +1,40 @@
+{% extends "_layout.html.j2" %}
+{% import "_settings.j2" as ui %}
+{% block style %}
+{{ ui.style() }}
+.code { position:absolute; left:var(--m); top:52px; width:406px; height:406px; display:grid; place-items:center; }
+.code svg { display:block; }
+.code.none { border:2px solid var(--ink); border-radius:3px; padding:28px; place-items:start; align-content:center; }
+.code.none b { font-family:"Code"; font-size:24px; display:block; margin-top:10px; }
+.code.none .big { font-family:"News",serif; font-size:40px; font-weight:600; line-height:1.05; }
+.code.none p { font-size:16px; font-weight:600; margin-top:14px; line-height:1.4; color:var(--graphite); }
+.side { position:absolute; left:458px; right:var(--m); top:56px; bottom:22px; display:flex; flex-direction:column; }
+.side .line { font-family:"News",serif; font-size:36px; font-weight:600; line-height:1.05; letter-spacing:-0.01em; margin-top:4px; }
+.side .host { font-size:15px; font-weight:600; color:var(--graphite); margin-top:8px; }
+.tabs { margin-top:auto; border-top:2px solid var(--ink); }
+.tab { height:52px; display:flex; align-items:center; justify-content:space-between; padding:0 12px; border-bottom:1px solid var(--pencil); font-family:"News",serif; font-size:24px; font-weight:600; }
+.tab:last-child { border-bottom:none; }
+.tab.on { background:var(--ink); color:var(--paper); }
+.tab.on::after { content:"showing"; font-family:"Sans"; font-size:15px; font-weight:700; }
+{% endblock %}
+{% block body %}
+{{ ui.back() }}
+{% set q = d.qr %}
+{% if q.link %}
+<div class="code">{{ qr_svg(q.link, 398)|safe }}</div>
+{% else %}
+<div class="code none">
+  <div class="big">No address to share yet</div>
+  <b>Set STICKY_PUBLIC_URL</b>
+  <p>in the server's .env (or STICKY_LAN_URL for home only), then restart the server.</p>
+</div>
+{% endif %}
+<section class="side">
+  <div class="kick">Scan with your phone</div>
+  <div class="line">{{ q.line }}</div>
+  {% if q.host %}<div class="host">Opens {{ q.host }}</div>{% endif %}
+  <div class="tabs">
+    {% for t in q.tabs %}<div class="tab {{ 'on' if t.on }}"{% if not t.on %} data-tap="open:{{ t.frame }}"{% endif %}>{{ t.label }}</div>{% endfor %}
+  </div>
+</section>
+{% endblock %}

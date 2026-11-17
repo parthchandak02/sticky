@@ -98,6 +98,33 @@ await step('let go', async () => { await page.mouse.up(); await page.waitForTime
 await step('tap done', () => tapFrame(0.9, 0.57), 'board');
 await step('leave it alone', () => page.click('#b-sleep'), 'art');
 await step('press up to wake', () => page.click('#k-up'), 'board');
+// Settings: the last page of the deck, rows open subpages, the folio title goes back.
+const manifest = await page.evaluate(async () => (await fetch('../screens/out/manifest.json')).json());
+async function tapAction(action) {
+  const f = manifest.frames[await cur()];
+  const h = f.hotspots.find((x) => x.action === action);
+  if (!h) throw new Error(`no hotspot ${action} on ${await cur()}`);
+  await tapFrame((h.x + h.w / 2) / f.w, (h.y + h.h / 2) / f.h);
+}
+await step('swipe right to the last page', () => swipe('right'), 'settings');
+await step('tap Wi-Fi', () => tapAction('open:settings_wifi'), 'settings_wifi');
+await step('tap a network to join', () => tapAction('wifi:pick:Neighbours'), 'keyboard');
+await step('tap 123', () => tapAction('key:123'), 'keyboard_123');
+await step('tap ABC', () => tapAction('key:abc'), 'keyboard');
+await step('tap cancel', () => tapAction('key:cancel'), 'settings_wifi');
+await step('tap back', () => tapAction('back'), 'settings');
+await step('tap Countdowns', () => tapAction('open:countdowns'), 'countdowns');
+await step('tap back', () => tapAction('back'), 'settings');
+await step('tap Phone', () => tapAction('open:qr_phone'), 'qr_phone');
+await step('tap Photo tab', () => tapAction('open:qr_photo'), 'qr_photo');
+await step('tap back', () => tapAction('back'), 'settings');
+await step('tap Update', () => tapAction('open:settings_update'), 'settings_update');
+await step('tap back', () => tapAction('back'), 'settings');
+await step('tap Pages and sound', () => tapAction('open:settings_pages'), 'settings_pages');
+await step('tap back', () => tapAction('back'), 'settings');
+await step('tap Fridge note', () => tapAction('edit:note'), 'keyboard_note');
+await step('tap done', () => tapAction('key:ok'), 'settings');
+await step('swipe left wraps to the start', () => swipe('left'), 'board');
 
 await page.waitForTimeout(800);
 await cdp.send('Page.stopScreencast');

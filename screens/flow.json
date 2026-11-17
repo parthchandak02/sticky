@@ -4,7 +4,8 @@
   "today",
   "countdown",
   "photo",
-  "note"
+  "note",
+  "settings"
  ],
  "frames": {
   "board": {
@@ -150,6 +151,260 @@
    "set": {
     "mode": "result"
    }
+  },
+  "settings": {
+   "template": "settings",
+   "title": "Settings"
+  },
+  "settings_wifi": {
+   "template": "settings_wifi",
+   "title": "Wi-Fi",
+   "deck_as": "settings"
+  },
+  "settings_update": {
+   "template": "settings_update",
+   "title": "Update",
+   "deck_as": "settings"
+  },
+  "settings_pages": {
+   "template": "settings_pages",
+   "title": "Pages and sound",
+   "deck_as": "settings"
+  },
+  "countdowns": {
+   "template": "countdowns",
+   "title": "Countdowns",
+   "deck_as": "settings"
+  },
+  "qr_phone": {
+   "template": "qr",
+   "title": "Phone",
+   "deck_as": "settings",
+   "data": {
+    "qr": {
+     "link": "https://sticky.example.com/m/?k=demo-key-not-real",
+     "host": "sticky.example.com",
+     "line": "Open the Sticky on your phone",
+     "tabs": [
+      {
+       "frame": "qr_phone",
+       "label": "Everything",
+       "on": true
+      },
+      {
+       "frame": "qr_photo",
+       "label": "Photo",
+       "on": false
+      },
+      {
+       "frame": "qr_note",
+       "label": "Note",
+       "on": false
+      },
+      {
+       "frame": "qr_book",
+       "label": "Book",
+       "on": false
+      }
+     ]
+    }
+   }
+  },
+  "qr_photo": {
+   "template": "qr",
+   "title": "Phone",
+   "deck_as": "settings",
+   "data": {
+    "qr": {
+     "link": "https://sticky.example.com/m/photo?k=demo-key-not-real",
+     "host": "sticky.example.com",
+     "line": "Send a photo to the fridge",
+     "tabs": [
+      {
+       "frame": "qr_phone",
+       "label": "Everything",
+       "on": false
+      },
+      {
+       "frame": "qr_photo",
+       "label": "Photo",
+       "on": true
+      },
+      {
+       "frame": "qr_note",
+       "label": "Note",
+       "on": false
+      },
+      {
+       "frame": "qr_book",
+       "label": "Book",
+       "on": false
+      }
+     ]
+    }
+   }
+  },
+  "qr_note": {
+   "template": "qr",
+   "title": "Phone",
+   "deck_as": "settings",
+   "data": {
+    "qr": {
+     "link": "https://sticky.example.com/m/note?k=demo-key-not-real",
+     "host": "sticky.example.com",
+     "line": "Pin a note",
+     "tabs": [
+      {
+       "frame": "qr_phone",
+       "label": "Everything",
+       "on": false
+      },
+      {
+       "frame": "qr_photo",
+       "label": "Photo",
+       "on": false
+      },
+      {
+       "frame": "qr_note",
+       "label": "Note",
+       "on": true
+      },
+      {
+       "frame": "qr_book",
+       "label": "Book",
+       "on": false
+      }
+     ]
+    }
+   }
+  },
+  "qr_book": {
+   "template": "qr",
+   "title": "Phone",
+   "deck_as": "settings",
+   "data": {
+    "qr": {
+     "link": "https://sticky.example.com/m/book?k=demo-key-not-real",
+     "host": "sticky.example.com",
+     "line": "Upload a book to read",
+     "tabs": [
+      {
+       "frame": "qr_phone",
+       "label": "Everything",
+       "on": false
+      },
+      {
+       "frame": "qr_photo",
+       "label": "Photo",
+       "on": false
+      },
+      {
+       "frame": "qr_note",
+       "label": "Note",
+       "on": false
+      },
+      {
+       "frame": "qr_book",
+       "label": "Book",
+       "on": true
+      }
+     ]
+    }
+   }
+  },
+  "qr_nourl": {
+   "template": "qr",
+   "title": "Phone",
+   "deck_as": "settings",
+   "data": {
+    "qr": {
+     "link": "",
+     "host": "",
+     "line": "Open the Sticky on your phone",
+     "tabs": [
+      {
+       "frame": "qr_phone",
+       "label": "Everything",
+       "on": true
+      },
+      {
+       "frame": "qr_photo",
+       "label": "Photo",
+       "on": false
+      },
+      {
+       "frame": "qr_note",
+       "label": "Note",
+       "on": false
+      },
+      {
+       "frame": "qr_book",
+       "label": "Book",
+       "on": false
+      }
+     ]
+    }
+   }
+  },
+  "keyboard": {
+   "template": "keyboard",
+   "title": "Wi-Fi password",
+   "deck_as": "settings",
+   "data": {
+    "kb": {
+     "label": "Password for Neighbours",
+     "title": "Wi-Fi password",
+     "display": "\u2022\u2022\u2022\u2022\u2022\u2022\u2022k",
+     "count": 8,
+     "max": 63,
+     "masked": true,
+     "showing": false,
+     "shift": false,
+     "layer": "abc",
+     "error": "",
+     "long": false
+    }
+   }
+  },
+  "keyboard_123": {
+   "template": "keyboard",
+   "title": "Wi-Fi password",
+   "deck_as": "settings",
+   "data": {
+    "kb": {
+     "label": "Password for Neighbours",
+     "title": "Wi-Fi password",
+     "display": "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u20224",
+     "count": 9,
+     "max": 63,
+     "masked": true,
+     "showing": false,
+     "shift": false,
+     "layer": "123",
+     "error": "",
+     "long": false
+    }
+   }
+  },
+  "keyboard_note": {
+   "template": "keyboard",
+   "title": "Fridge note",
+   "deck_as": "settings",
+   "data": {
+    "kb": {
+     "label": "Fridge note",
+     "title": "Fridge note",
+     "display": "Dumplings tonight? I'll pick up the good chilli oil and",
+     "count": 55,
+     "max": 160,
+     "masked": false,
+     "showing": false,
+     "shift": false,
+     "layer": "abc",
+     "error": "",
+     "long": true
+    }
+   }
   }
  },
  "actions": {
@@ -186,6 +441,68 @@
   "voice_result": {
    "undo": "@back",
    "done": "@back"
+  },
+  "settings": {
+   "open:settings_wifi": "settings_wifi",
+   "open:settings_update": "settings_update",
+   "open:settings_pages": "settings_pages",
+   "open:countdowns": "countdowns",
+   "open:qr_phone": "qr_phone",
+   "edit:note": "keyboard_note"
+  },
+  "settings_wifi": {
+   "back": "settings",
+   "wifi:pick:Neighbours": "keyboard"
+  },
+  "settings_update": {
+   "back": "settings"
+  },
+  "settings_pages": {
+   "back": "settings"
+  },
+  "countdowns": {
+   "back": "settings"
+  },
+  "qr_nourl": {
+   "back": "settings"
+  },
+  "qr_phone": {
+   "back": "settings",
+   "open:qr_photo": "qr_photo",
+   "open:qr_note": "qr_note",
+   "open:qr_book": "qr_book"
+  },
+  "qr_photo": {
+   "back": "settings",
+   "open:qr_phone": "qr_phone",
+   "open:qr_note": "qr_note",
+   "open:qr_book": "qr_book"
+  },
+  "qr_note": {
+   "back": "settings",
+   "open:qr_phone": "qr_phone",
+   "open:qr_photo": "qr_photo",
+   "open:qr_book": "qr_book"
+  },
+  "qr_book": {
+   "back": "settings",
+   "open:qr_phone": "qr_phone",
+   "open:qr_photo": "qr_photo",
+   "open:qr_note": "qr_note"
+  },
+  "keyboard": {
+   "key:123": "keyboard_123",
+   "key:cancel": "settings_wifi",
+   "key:ok": "settings_wifi"
+  },
+  "keyboard_123": {
+   "key:abc": "keyboard",
+   "key:cancel": "settings_wifi",
+   "key:ok": "settings_wifi"
+  },
+  "keyboard_note": {
+   "key:cancel": "settings",
+   "key:ok": "settings"
   }
  },
  "holds": {

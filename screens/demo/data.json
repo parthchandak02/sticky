@@ -237,5 +237,244 @@
   "place": "Ubud, Bali",
   "line": "The rainy week",
   "date": "15 Nov 2024"
+ },
+ "status": {
+  "seen": true,
+  "seen_ago": "just now",
+  "ssid": "Home 5G",
+  "rssi": -58,
+  "bars": 3,
+  "ip": "192.168.1.42",
+  "via": "home",
+  "lan_ms": "38 ms",
+  "public_ms": "212 ms",
+  "channel": 36,
+  "test_ok": true,
+  "tested": "4m ago",
+  "fw": "os-0.4.2",
+  "published": "os-0.4.3",
+  "ota": "up to date",
+  "ota_ago": "2h ago",
+  "battery": 82,
+  "usb": true,
+  "charging": true,
+  "wake": "Button",
+  "uptime": "3h 12m",
+  "saved": [
+   "Home 5G",
+   "Studio",
+   "Corner Cafe"
+  ]
+ },
+ "menu": [
+  {
+   "label": "Wi-Fi",
+   "sub": "Home 5G",
+   "tap": "open:settings_wifi"
+  },
+  {
+   "label": "Update",
+   "sub": "up to date",
+   "tap": "open:settings_update"
+  },
+  {
+   "label": "Pages and sound",
+   "sub": "5 pages, chime on",
+   "tap": "open:settings_pages"
+  },
+  {
+   "label": "Countdowns",
+   "sub": "3 dates",
+   "tap": "open:countdowns"
+  },
+  {
+   "label": "Fridge note",
+   "sub": "type a new one",
+   "tap": "edit:note"
+  },
+  {
+   "label": "Phone",
+   "sub": "QR codes",
+   "tap": "open:qr_phone"
+  }
+ ],
+ "wifi": {
+  "rows": [
+   {
+    "ssid": "Home 5G",
+    "bars": 3,
+    "secure": true,
+    "saved": true,
+    "in_range": true,
+    "current": true
+   },
+   {
+    "ssid": "Studio",
+    "bars": 2,
+    "secure": true,
+    "saved": true,
+    "in_range": true,
+    "current": false
+   },
+   {
+    "ssid": "Corner Cafe",
+    "bars": 0,
+    "secure": true,
+    "saved": true,
+    "in_range": false,
+    "current": false
+   },
+   {
+    "ssid": "Neighbours",
+    "bars": 2,
+    "secure": true,
+    "saved": false,
+    "in_range": true,
+    "current": false
+   },
+   {
+    "ssid": "Library Guest",
+    "bars": 1,
+    "secure": false,
+    "saved": false,
+    "in_range": true,
+    "current": false
+   }
+  ],
+  "more": 0,
+  "scanned": "1m ago"
+ },
+ "pages_cfg": {
+  "pages": [
+   {
+    "name": "board",
+    "label": "Board",
+    "on": true,
+    "pos": 1
+   },
+   {
+    "name": "today",
+    "label": "Today",
+    "on": true,
+    "pos": 2
+   },
+   {
+    "name": "countdown",
+    "label": "Countdown",
+    "on": true,
+    "pos": 3
+   },
+   {
+    "name": "photo",
+    "label": "Photos",
+    "on": true,
+    "pos": 4
+   },
+   {
+    "name": "note",
+    "label": "Note",
+    "on": true,
+    "pos": 5
+   },
+   {
+    "name": "reader",
+    "label": "Reader",
+    "on": false,
+    "pos": 0
+   }
+  ],
+  "chime": true,
+  "sleep": 30,
+  "steps": [
+   {
+    "m": 15,
+    "label": "15m"
+   },
+   {
+    "m": 30,
+    "label": "30m"
+   },
+   {
+    "m": 60,
+    "label": "1h"
+   },
+   {
+    "m": 120,
+    "label": "2h"
+   },
+   {
+    "m": 240,
+    "label": "4h"
+   }
+  ]
+ },
+ "cds": {
+  "items": [
+   {
+    "id": "c1",
+    "title": "Book the flights",
+    "date": "Sun 22 Nov 2026",
+    "days": 5
+   },
+   {
+    "id": "c2",
+    "title": "Passport renewal",
+    "date": "Sun 29 Nov 2026",
+    "days": 12
+   },
+   {
+    "id": "c3",
+    "title": "Lisbon",
+    "date": "Fri 1 Jan 2027",
+    "days": 47
+   }
+  ],
+  "more": 0,
+  "sel": {
+   "id": "c3",
+   "title": "Lisbon",
+   "date": "Fri 1 Jan 2027",
+   "days": 47
+  }
+ },
+ "qr": {
+  "link": "https://sticky.example.com/m/?k=demo-key-not-real",
+  "host": "sticky.example.com",
+  "line": "Open the Sticky on your phone",
+  "tabs": [
+   {
+    "frame": "qr_phone",
+    "label": "Everything",
+    "on": true
+   },
+   {
+    "frame": "qr_photo",
+    "label": "Photo",
+    "on": false
+   },
+   {
+    "frame": "qr_note",
+    "label": "Note",
+    "on": false
+   },
+   {
+    "frame": "qr_book",
+    "label": "Book",
+    "on": false
+   }
+  ]
+ },
+ "kb": {
+  "label": "Password for Neighbours",
+  "title": "Wi-Fi password",
+  "display": "\u2022\u2022\u2022\u2022\u2022\u2022\u2022k",
+  "count": 8,
+  "max": 63,
+  "masked": true,
+  "showing": false,
+  "shift": false,
+  "layer": "abc",
+  "error": "",
+  "long": false
  }
 }

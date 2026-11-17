@@ -8,6 +8,7 @@ import secrets
 import socket
 import time
 from typing import Any
+from urllib.parse import unquote
 
 import uvicorn
 from fastapi import Depends, FastAPI, HTTPException, Request, UploadFile
@@ -15,8 +16,10 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from rich.console import Console
 
 from . import config
+from . import device_settings
 from .render import draw, pages
 from .live import Live
+from .prefs import Prefs
 from .screens import Renderer
 from .state import State
 from .usage import UsageCache
@@ -26,6 +29,8 @@ console = Console()
 settings = config.load()
 HOST = socket.gethostname().split(".")[0]
 state = State(settings.state_file)
+prefs = Prefs(settings.prefs_file, settings)
+device = device_settings.DeviceSettings(settings, state, prefs)
 usage = UsageCache(settings, HOST, state.usage_pushes)
 voice = VoiceJobs(settings)
 renderer = Renderer()
@@ -130,23 +135,36 @@ FRAMES = {
     "listening": ("voice", {"title": "Voice", "mode": "listening"}),
     "voice_result": ("voice", {"title": "Voice note", "mode": "result"}),
     "art": ("art", {"folio": False}),
+    **device_settings.FRAMES,
 }
 FULL_REFRESH_SECONDS = 30 * 60
 
 
-TELEMETRY = {"x-sticky-battery": "battery", "x-sticky-charging": "charging", "x-sticky-temp": "temp_c",
-             "x-sticky-humidity": "humidity", "x-sticky-rssi": "rssi", "x-sticky-orient": "orient"}
+# header -> (key, kind). num: int or float; text: URL-decoded string; list: comma separated, each URL-encoded.
+TELEMETRY = {"x-sticky-battery": ("battery", "num"), "x-sticky-charging": ("charging", "num"),
+             "x-sticky-temp": ("temp_c", "num"), "x-sticky-humidity": ("humidity", "num"),
+             "x-sticky-rssi": ("rssi", "num"), "x-sticky-orient": ("orient", "text"),
+             "x-sticky-ssid": ("ssid", "text"), "x-sticky-ip": ("ip", "text"),
+             "x-sticky-wifi-saved": ("wifi_saved", "list"), "x-sticky-ota": ("ota", "text"),
+             "x-sticky-ota-age": ("ota_age", "num"), "x-sticky-wake": ("wake", "text"),
+             "x-sticky-usb": ("usb", "num"), "x-sticky-via": ("via", "text"), "x-sticky-uptime": ("uptime", "num")}
 
 
 def _telemetry(request: Request) -> dict[str, Any]:
-    out = {}
-    for header, key in TELEMETRY.items():
+    out: dict[str, Any] = {}
+    for header, (key, kind) in TELEMETRY.items():
         v = request.headers.get(header)
-        if v is not None:
+        if v is None:
+            continue
+        if kind == "num":
             try:
                 out[key] = float(v) if "." in v else int(v)
             except ValueError:
-                out[key] = v[:16]
+                pass  # a garbled number is dropped, not stored as text
+        elif kind == "list":
+            out[key] = [unquote(x).strip()[:64] for x in v.split(",") if x.strip()][:16]
+        else:
+            out[key] = unquote(v).strip()[:64]  # an SSID is at most 32 bytes; results are short phrases
     return out
 
 
@@ -163,10 +181,13 @@ def _render_frame(frame: str, request: Request, progress: int = 0):
         d["today"]["inside"] = f"{round(dev['temp_c'])}°"
     if frame == "onthisday" and not d["memory"]:
         raise HTTPException(404, "no photo from this day")
-    deck = list(settings.deck)
-    ctx = {"d": d, "deck_len": len(deck), "deck_idx": deck.index(frame) if frame in deck else -1,
+    if frame in device_settings.FRAMES:
+        d.update(device.context(frame))
+    deck = prefs.deck() + ["settings"]
+    deck_as = extra.get("deck_as", frame)
+    ctx = {"d": d, "deck_len": len(deck), "deck_idx": deck.index(deck_as) if deck_as in deck else -1,
            "progress": max(0, min(24, progress)), **extra}
-    if frame in ("board", "photo", "note"):
+    if frame in ("board", "photo", "note", "settings"):
         ctx["toast"] = state.flash()
     return renderer.render(template, frame, ctx)
 
@@ -181,16 +202,19 @@ def screen_deck(request: Request) -> dict[str, Any]:
     if request.client:
         state.device_seen(request.client.host, request.headers.get("x-sticky-fw", ""), "deck",
                           telemetry=_telemetry(request))
+    deck = prefs.deck() + ["settings"]  # Settings is always the last page
     return {
-        "deck": list(settings.deck),
+        "deck": deck,
         "frames": sorted(FRAMES),
-        "start": "approve" if waiting else settings.deck[0],
+        "start": "approve" if waiting else deck[0],
         # Sleep less while Claude is busy, so a prompt shows up soon even on battery.
-        "sleep_seconds": 120 if waiting else (300 if busy else FULL_REFRESH_SECONDS),
-        "chime": bool(waiting),
+        "sleep_seconds": 120 if waiting else (300 if busy else prefs.sleep_minutes() * 60),
+        "chime": bool(waiting) and prefs.chime(),
         "hold_ms": 1000,
         "full_refresh_every": 8,
         "firmware_manifest": "/firmware/sticky-os.json",
+        "servers": [u for u in (prefs.lan_url(), prefs.public_url()) if u],
+        "do": state.take_commands(),
     }
 
 
@@ -224,6 +248,11 @@ async def screen_action(request: Request) -> dict[str, Any]:
     """The device reports a tap or a completed hold. Returns the frame to show next and how to refresh."""
     body = await _json(request)
     frame, action = str(body.get("frame", "")), str(body.get("action", ""))
+    # Feature modules answer their own actions first (a dict), or pass (None).
+    for handler in (device.handle,):
+        result = handler(frame, action)
+        if result is not None:
+            return result
     verb, _, arg = action.partition(":")
     nxt, refresh = frame, "partial"
     if verb in ("allow", "deny"):
@@ -256,10 +285,21 @@ async def screen_action(request: Request) -> dict[str, Any]:
             f = live.data()["voice"].get("file")
             if f:
                 (settings.notes_dir / f).unlink(missing_ok=True)
-        nxt, refresh = settings.deck[0], "full"
+        nxt, refresh = prefs.deck()[0], "full"
     else:
         raise HTTPException(400, f"unknown action {action!r}")
     return {"next": nxt, "refresh": refresh}
+
+
+@app.post("/api/device/report", dependencies=[Depends(auth)])
+async def device_report(request: Request) -> dict[str, bool]:
+    """The device ran a command (see docs/design/settings.md) and says how it went."""
+    body = await _json(request)
+    cmd = str(body.get("cmd", "")).strip()
+    if not cmd or len(cmd) > 24:
+        raise HTTPException(400, "cmd is required")
+    state.device_report(cmd, device_settings.clean_report(cmd, body))
+    return {"ok": True}
 
 
 # ---- permission prompts answered on the Sticky ------------------------------
