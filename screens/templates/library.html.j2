@@ -1,0 +1,71 @@
+{% extends "_layout.html.j2" %}
+{% block style %}
+.list { position:absolute; left:var(--m); top:56px; width:{{ 560 if qr else 752 }}px; }
+.row { position:relative; height:70px; display:flex; align-items:center; gap:22px; border-bottom:1px solid var(--pencil); padding:0 4px 0 2px; }
+.row:last-child { border-bottom:none; }
+.row .hz { position:absolute; inset:0; }
+.row .spine { width:6px; align-self:stretch; margin:11px 0; background:var(--paper); }
+.row.cur .spine { background:var(--ink); }
+.row .txt { flex:1; min-width:0; }
+.row .t { font-family:"News",serif; font-size:23px; line-height:28px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing:-0.005em; }
+.row .a { font-family:"News",serif; font-style:italic; font-size:16px; line-height:20px; color:var(--graphite); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.row .prog { width:132px; flex:none; }
+.row .bar { height:4px; background:var(--pencil); position:relative; }
+.row .bar b { position:absolute; left:0; top:0; bottom:0; background:var(--ink); }
+.row .pg { font-family:"News",serif; font-size:15px; line-height:18px; margin-top:7px; color:var(--graphite); text-align:right; font-variant-numeric:lining-nums tabular-nums; }
+.more { font-family:"News",serif; font-style:italic; font-size:16px; color:var(--graphite); margin-top:10px; padding-left:30px; }
+.add { position:absolute; right:var(--m); top:56px; width:172px; bottom:22px; border-left:2px solid var(--ink); padding-left:22px; display:flex; flex-direction:column; justify-content:center; }
+.add .qr { line-height:0; margin-left:-6px; }
+.add .l { font-family:"News",serif; font-size:21px; line-height:25px; font-weight:560; margin-top:12px; }
+.add .s { font-family:"News",serif; font-style:italic; font-size:15px; line-height:19px; color:var(--graphite); margin-top:4px; }
+.hint { position:absolute; left:calc(var(--m) + 30px); bottom:16px; font-family:"News",serif; font-style:italic; font-size:15px; color:var(--graphite); }
+.empty { position:absolute; left:0; right:0; top:40px; bottom:0; display:flex; align-items:center; justify-content:center; gap:44px; }
+.empty .qr { border:2px solid var(--ink); padding:10px; line-height:0; }
+.empty .k { font-family:"News",serif; font-style:italic; font-size:19px; color:var(--graphite); }
+.empty h1 { font-family:"News",serif; font-weight:560; font-size:44px; line-height:48px; letter-spacing:-0.015em; margin:8px 0 12px; }
+.empty p { font-family:"News",serif; font-size:19px; line-height:27px; color:var(--graphite); max-width:340px; }
+{% endblock %}
+{% block body %}
+{% if books %}
+<div class="list">
+  {% for b in books %}
+  <div class="row{{ ' cur' if b.current }}" data-tap="book:open:{{ b.id }}">
+    <i class="hz" data-hold="book:delete:{{ b.id }}"></i>
+    <div class="spine"></div>
+    <div class="txt">
+      <div class="t">{{ b.title }}</div>
+      <div class="a">{{ b.author or ('reading now' if b.current else '&nbsp;'|safe) }}</div>
+    </div>
+    <div class="prog">
+      {% if b.status == 'ready' %}
+      <div class="bar"><b style="width:{{ b.pct }}%"></b></div>
+      <div class="pg">{{ b.page }} of {{ b.pages }}</div>
+      {% elif b.status == 'processing' %}
+      <div class="pg">opening&hellip;</div>
+      {% else %}
+      <div class="pg">could not read</div>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+  {% if more %}<div class="more">and {{ more }} more</div>{% endif %}
+</div>
+<div class="hint">Tap to read &middot; hold to remove</div>
+{% if qr %}
+<div class="add">
+  <div class="qr">{{ qr|safe }}</div>
+  <div class="l">Add a book</div>
+  <div class="s">PDF, EPUB or text, from your phone</div>
+</div>
+{% endif %}
+{% else %}
+<div class="empty">
+  {% if qr %}<div class="qr">{{ qr|safe }}</div>{% endif %}
+  <div>
+    <div class="k">The shelf is empty</div>
+    <h1>{{ 'Scan to add a book' if qr else 'Add a book' }}</h1>
+    <p>A PDF with text, an EPUB, or a plain text file. Progress is kept for each one.</p>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

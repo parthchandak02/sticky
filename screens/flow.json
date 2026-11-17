@@ -119,17 +119,70 @@
   "reader_1": {
    "template": "reader",
    "orient": "portrait",
+   "deck_as": "reader",
    "set": {
-    "folio": false,
+    "folio": false
+   },
+   "book": {
+    "orient": "portrait",
     "page": 1
    }
   },
   "reader_2": {
    "template": "reader",
    "orient": "portrait",
+   "deck_as": "reader",
    "set": {
-    "folio": false,
+    "folio": false
+   },
+   "book": {
+    "orient": "portrait",
     "page": 2
+   }
+  },
+  "reader_wide_1": {
+   "template": "reader",
+   "deck_as": "reader",
+   "set": {
+    "folio": false
+   },
+   "book": {
+    "page": 1
+   }
+  },
+  "reader_wide_2": {
+   "template": "reader",
+   "deck_as": "reader",
+   "set": {
+    "folio": false
+   },
+   "book": {
+    "page": 3
+   }
+  },
+  "reader_empty": {
+   "template": "reader",
+   "deck_as": "reader",
+   "set": {
+    "folio": false
+   },
+   "book": {
+    "empty": true
+   }
+  },
+  "library": {
+   "template": "library",
+   "title": "Library",
+   "book": {
+    "frame": "library"
+   }
+  },
+  "library_empty": {
+   "template": "library",
+   "title": "Library",
+   "book": {
+    "frame": "library",
+    "empty": true
    }
   },
   "art": {
@@ -354,7 +407,7 @@
     "kb": {
      "label": "Password for Neighbours",
      "title": "Wi-Fi password",
-     "display": "\u2022\u2022\u2022\u2022\u2022\u2022\u2022k",
+     "display": "•••••••k",
      "count": 8,
      "max": 63,
      "masked": true,
@@ -374,7 +427,7 @@
     "kb": {
      "label": "Password for Neighbours",
      "title": "Wi-Fi password",
-     "display": "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u20224",
+     "display": "••••••••4",
      "count": 9,
      "max": 63,
      "masked": true,
@@ -433,10 +486,12 @@
    "reply": "listening"
   },
   "reader_1": {
-   "page:next": "reader_2"
+   "page:next": "reader_2",
+   "open:library": "library"
   },
   "reader_2": {
-   "page:prev": "reader_1"
+   "page:prev": "reader_1",
+   "open:library": "library"
   },
   "voice_result": {
    "undo": "@back",
@@ -503,6 +558,14 @@
   "keyboard_note": {
    "key:cancel": "settings",
    "key:ok": "settings"
+  },
+  "reader_wide_1": {
+   "page:next": "reader_wide_2",
+   "open:library": "library"
+  },
+  "reader_wide_2": {
+   "page:prev": "reader_wide_1",
+   "open:library": "library"
   }
  },
  "holds": {

@@ -15,7 +15,9 @@ from fastapi import Depends, FastAPI, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from rich.console import Console
 
-from . import config, device_settings, fridge, phone
+from . import config, device_settings, fridge, phone, qr
+from .auth import phone_or_token
+from .books import Books, frame_ctx, make_router
 from .render import draw, pages
 from .live import Live
 from .prefs import Prefs
@@ -30,11 +32,13 @@ HOST = socket.gethostname().split(".")[0]
 state = State(settings.state_file)
 prefs = Prefs(settings.prefs_file, settings)
 device = device_settings.DeviceSettings(settings, state, prefs)
+books = Books(settings.books_dir)
 usage = UsageCache(settings, HOST, state.usage_pushes)
 voice = VoiceJobs(settings)
 renderer = Renderer()
 
 app = FastAPI(title="sticky-server", version="0.1.0")
+app.include_router(make_router(books, phone_or_token(settings, prefs)))
 
 
 @app.on_event("startup")
@@ -135,6 +139,8 @@ FRAMES = {
     "listening": ("voice", {"title": "Voice", "mode": "listening"}),
     "voice_result": ("voice", {"title": "Voice note", "mode": "result"}),
     "art": ("art", {"folio": False}),
+    "reader": ("reader", {"folio": False}),
+    "library": ("library", {"title": "Library"}),
     **device_settings.FRAMES,
 }
 FULL_REFRESH_SECONDS = 30 * 60
@@ -189,7 +195,8 @@ def _render_frame(frame: str, request: Request, progress: int = 0):
            "progress": max(0, min(24, progress)), **extra}
     if frame in ("board", "photo", "note", "settings"):
         ctx["toast"] = state.flash()
-    return renderer.render(template, frame, ctx)
+    portrait = frame_ctx(books, frame, ctx, tel.get("orient") or dev.get("orient"), qr.phone_link(prefs, "book"))
+    return renderer.render(template, frame, ctx, portrait=portrait)
 
 
 @app.get("/screen/deck", dependencies=[Depends(auth)])
@@ -249,7 +256,7 @@ async def screen_action(request: Request) -> dict[str, Any]:
     body = await _json(request)
     frame, action = str(body.get("frame", "")), str(body.get("action", ""))
     # Feature modules answer their own actions first (a dict), or pass (None).
-    for handler in (device.handle,):
+    for handler in (books.handle_action, device.handle):
         result = handler(frame, action)
         if result is not None:
             return result

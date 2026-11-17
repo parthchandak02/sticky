@@ -71,7 +71,7 @@ def test_open_back_and_device_commands(client):
         assert act(client, "settings", f"do:{cmd}") == {"next": "settings", "refresh": "partial", "do": [{"cmd": cmd}]}
     assert client.post("/api/action", json={"frame": "settings", "action": "do:format"}).status_code == 400
     # page:next / page:prev belong to the reader, not to Settings
-    assert client.post("/api/action", json={"frame": "reader", "action": "page:next"}).status_code == 400
+    assert client.post("/api/action", json={"frame": "reader", "action": "page:next"}).status_code == 200  # the reader handles it
 
 
 def test_pages_chime_sleep(client):
