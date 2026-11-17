@@ -3,7 +3,9 @@
 #include <BoardConfig.h>
 #include <EInkDisplay.h>
 #include <esp32-hal-log.h>
+#include <qrcode.h>
 
+#include <algorithm>
 #include <cmath>
 
 #include "font.h"
@@ -74,7 +76,7 @@ int textWidth(const Font& font, const char* s) {
   return w;
 }
 
-void drawText(const Font& font, int x, int y, const char* s) {
+void drawText(const Font& font, int x, int y, const char* s, int scale = 1) {
   for (; *s; s++) {
     const unsigned c = static_cast<unsigned char>(*s);
     if (c < 32 || c >= 127) continue;
@@ -83,12 +85,48 @@ void drawText(const Font& font, int x, int y, const char* s) {
     for (int gy = 0; gy < font.height; gy++) {
       const uint8_t* row = font.data + g.offset + gy * rowBytes;
       for (int gx = 0; gx < g.w; gx++) {
-        if (row[gx >> 3] & (1 << (gx & 7))) fbPixel(x + gx, y + gy, false);
+        if (!(row[gx >> 3] & (1 << (gx & 7)))) continue;
+        for (int sy = 0; sy < scale; sy++)
+          for (int sx = 0; sx < scale; sx++) fbPixel(x + gx * scale + sx, y + gy * scale + sy, false);
       }
     }
-    x += g.adv;
+    x += g.adv * scale;
   }
 }
+
+void fillRect(int x, int y, int w, int h, bool white) {
+  for (int yy = y; yy < y + h; yy++)
+    for (int xx = x; xx < x + w; xx++) fbPixel(xx, yy, white);
+}
+
+// QR codes come from ESP-IDF's qrcode component (Nayuki's qrcodegen); its callback has no context
+// pointer, so the module grid is copied out through a file-level buffer.
+constexpr int kQrMax = 57;  // version 10, plenty for a Wi-Fi string
+uint8_t qrModules[kQrMax * kQrMax];
+int qrSize = 0;
+
+void qrCapture(esp_qrcode_handle_t q) {
+  const int n = esp_qrcode_get_size(q);
+  qrSize = n <= kQrMax ? n : 0;
+  for (int y = 0; y < qrSize; y++)
+    for (int x = 0; x < qrSize; x++) qrModules[y * qrSize + x] = esp_qrcode_get_module(q, x, y) ? 1 : 0;
+}
+
+// Draws a QR code no bigger than box x box with its quiet zone, top-left at (x, y). Returns its size.
+int drawQr(const char* text, int x, int y, int box) {
+  qrSize = 0;
+  esp_qrcode_config_t cfg = {qrCapture, 10, ESP_QRCODE_ECC_MED};
+  if (esp_qrcode_generate(&cfg, text) != ESP_OK || qrSize == 0) return 0;
+  const int scale = std::max(1, box / (qrSize + 4));
+  const int side = (qrSize + 4) * scale;
+  fillRect(x, y, side, side, true);
+  for (int my = 0; my < qrSize; my++)
+    for (int mx = 0; mx < qrSize; mx++)
+      if (qrModules[my * qrSize + mx]) fillRect(x + (mx + 2) * scale, y + (my + 2) * scale, scale, scale, false);
+  return side;
+}
+
+constexpr int kPortalStatusY = 112;
 
 // Word-wrap into lines no wider than maxW; draws them and returns the height used.
 int drawWrapped(const Font& font, int x, int y, int maxW, const char* text) {
@@ -199,6 +237,52 @@ void message(const char* title, const char* detail) {
   drawText(FONT_SMALL, 24, H - 24 - FONT_SMALL.height, "Sticky");
   epd.displayBuffer(EInkDisplay::FULL_REFRESH);
   memcpy(base, fb, PLANE);
+}
+
+void toast(const char* text) {
+  const int w = std::min(W - 40, textWidth(FONT_SMALL, text) + 40);
+  const int h = FONT_SMALL.height + 20;
+  const int x = (W - w) / 2, y = H - h - 16;
+  fillRect(x, y, w, h, false);
+  fillRect(x + 3, y + 3, w - 6, h - 6, true);
+  drawText(FONT_SMALL, x + 20, y + 10, text);
+  window(x, y, w, h);
+}
+
+void portal(const char* ssid, const char* pass, const char* joinQr, const char* pageQr, const char* status) {
+  uint8_t* fb = epd.getFrameBuffer();
+  memset(fb, 0xFF, PLANE);
+  drawText(FONT_BIG, 24, 24, "Set up Wi-Fi");
+  fillRect(24, 76, W - 48, 2, false);
+  if (status) drawText(FONT_SMALL, 24, kPortalStatusY - 24, status);
+  // Left: the two codes. Right: network name and the password in big digits.
+  const int box = 230, top = 140;
+  drawQr(joinQr, 24, top, box);
+  drawQr(pageQr, 24 + box + 16, top, box);
+  drawText(FONT_SMALL, 24 + 12, top + box + 4, "1  Join");
+  drawText(FONT_SMALL, 24 + box + 16 + 12, top + box + 4, "2  Open the page");
+  const int rx = 24 + 2 * box + 48;
+  drawText(FONT_SMALL, rx, top + 4, "Network");
+  drawText(FONT_SMALL, rx, top + 36, ssid);
+  drawText(FONT_SMALL, rx, top + 92, "Password");
+  // Eight digits in two groups of four, twice the big font: readable from across a room.
+  char a[5] = {0}, b[5] = {0};
+  strncpy(a, pass, 4);
+  if (strlen(pass) > 4) strncpy(b, pass + 4, 4);
+  drawText(FONT_BIG, rx, top + 124, a, 2);
+  drawText(FONT_BIG, rx, top + 124 + FONT_BIG.height * 2, b, 2);
+  drawText(FONT_SMALL, 24, H - 16 - FONT_SMALL.height,
+           "Scan 1 to join, then 2 (or open 192.168.4.1). Any key closes it.");
+  epd.displayBuffer(EInkDisplay::FULL_REFRESH);
+  memcpy(base, fb, PLANE);
+}
+
+void portalStatus(const char* status) {
+  const int y = kPortalStatusY - 28;
+  fillRect(24, y, W - 48, FONT_SMALL.height + 8, true);
+  drawText(FONT_SMALL, 24, y + 4, status);
+  window(24, y, W - 48, FONT_SMALL.height + 8);
+  memcpy(base, epd.getFrameBuffer(), PLANE);
 }
 
 void sleep() { epd.deepSleep(); }

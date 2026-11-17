@@ -12,10 +12,12 @@
 #include <esp32-hal-log.h>
 #include <esp_mac.h>
 #include <esp_sleep.h>
+#include <esp_task_wdt.h>
 #include <mbedtls/base64.h>
 
 #include "net.h"
 #include "settings.h"
+#include "wakelog.h"
 
 namespace hw {
 namespace {
@@ -26,12 +28,43 @@ freeink::Buzzer buzzer;
 freeink::EnvironmentSensor env;
 freeink::Imu imu;
 bool envOk = false, imuOk = false, buzzerOk = false;
-int16_t lastCurrentSign = 0;
+bool wdtOn = false;
+constexpr gpio_num_t kLatch[] = {GPIO_NUM_45, GPIO_NUM_46};  // PWR_HOLD, PWR_LOCK
+constexpr int kKeys[] = {4, 5, 6};                           // top (AI/power), up, down; active low
+
+// Drive the power latch high and hold it there. Setting the level and the driver first, while the pad
+// may still be held from deep sleep, means releasing the hold can never glitch the latch low.
+void assertLatch() {
+  for (const gpio_num_t g : kLatch) {
+    gpio_set_level(g, 1);
+    gpio_set_direction(g, GPIO_MODE_OUTPUT);
+  }
+}
 }  // namespace
 
 void beginEarly() {
-  BoardConfig::holdPowerRails();
+  assertLatch();
+  BoardConfig::holdPowerRails();  // releases the holds, drives both high, enables the charger
+  // Keep the latch frozen high while awake too: survives esp_restart() (OTA, rollback) and any
+  // library that touches the pin by mistake.
+  for (const gpio_num_t g : kLatch) gpio_hold_en(g);
   pinMode(PIN_CHARGE_STATE, INPUT_PULLUP);
+}
+
+void beginWatchdog() {
+  esp_task_wdt_config_t c = {};
+  c.timeout_ms = 90000;
+  c.idle_core_mask = 1 << 0;
+  c.trigger_panic = true;
+  if (esp_task_wdt_reconfigure(&c) != ESP_OK && esp_task_wdt_init(&c) != ESP_OK) {
+    ESP_LOGW(TAG, "watchdog not available");
+    return;
+  }
+  wdtOn = esp_task_wdt_add(nullptr) == ESP_OK;
+}
+
+void feed() {
+  if (wdtOn) esp_task_wdt_reset();
 }
 
 void beginSensors() {
@@ -45,6 +78,8 @@ void readTelemetry() {
   const auto st = battery.readStatus();
   if (st.percentageKnown) telemetry.battery = st.percentage;
   telemetry.charging = (st.chargingKnown && st.charging) || digitalRead(PIN_CHARGE_STATE) == LOW;
+  // Full battery on a charger: the gauge reads 100% and the charger has stopped. Treat as plugged in.
+  telemetry.usb = telemetry.charging || telemetry.battery >= 99;
   float t, rh;
   if (envOk && env.read(t, rh)) {
     telemetry.tempC = t;
@@ -56,11 +91,7 @@ void readTelemetry() {
   }
 }
 
-bool onExternalPower() {
-  if (telemetry.charging) return true;
-  // Full battery on a charger: the gauge reads 100% and the charger has stopped. Treat as plugged in.
-  return telemetry.battery >= 99;
-}
+bool onExternalPower() { return telemetry.usb; }
 
 void chime() {
   if (!buzzerOk || !settings.chime) return;
@@ -72,22 +103,57 @@ void chime() {
 }
 
 void sleepFor(uint32_t seconds) {
-  ESP_LOGI(TAG, "sleeping %us", static_cast<unsigned>(seconds));
+  if (seconds < kMinSleepS) seconds = kMinSleepS;
+  if (seconds > kMaxSleepS) seconds = kMaxSleepS;
+  wakelog::sleeping(seconds, telemetry.battery);
   net::off();
   // Keep the power latch high through deep sleep, or the board switches itself off.
-  gpio_hold_en(GPIO_NUM_45);
-  gpio_hold_en(GPIO_NUM_46);
+  assertLatch();
+  for (const gpio_num_t g : kLatch) gpio_hold_en(g);
   freeink::PowerManager::powerDownRailsForSleep();
-  freeink::PowerManager::waitForPowerButtonRelease();
-  freeink::PowerManager::armWakeOnPins((1ULL << 4) | (1ULL << 5) | (1ULL << 6), true);
-  esp_sleep_enable_timer_wakeup(static_cast<uint64_t>(seconds) * 1000000ULL);
+
+  // Wait (briefly: never forever) for the keys to be let go, then wake on any key that is up. A key
+  // that still reads pressed is left out, so a stuck key or a pressed case cannot wake us straight
+  // back up in a loop; the timer still brings the device back.
+  for (const int k : kKeys) pinMode(k, INPUT_PULLUP);
+  const uint32_t t0 = millis();
+  auto anyDown = [] {
+    for (const int k : kKeys)
+      if (digitalRead(k) == LOW) return true;
+    return false;
+  };
+  while (anyDown() && millis() - t0 < 2000) delay(20);
+  uint64_t mask = 0;
+  for (const int k : kKeys)
+    if (digitalRead(k) == HIGH) mask |= 1ULL << k;
+  if (mask) freeink::PowerManager::armWakeOnPins(mask, true);
+  else ESP_LOGW(TAG, "every key reads pressed: waking on the timer only");
+
+  // Always the timer, whatever else is armed.
+  if (esp_sleep_enable_timer_wakeup(static_cast<uint64_t>(seconds) * 1000000ULL) != ESP_OK) {
+    ESP_LOGE(TAG, "timer wake rejected for %us, using 30 min", static_cast<unsigned>(seconds));
+    esp_sleep_enable_timer_wakeup(1800ULL * 1000000ULL);
+  }
+  ESP_LOGI(TAG, "sleeping %us (keys 0x%02x)", static_cast<unsigned>(seconds), static_cast<unsigned>(mask >> 4));
   Serial.flush();
   freeink::PowerManager::deepSleep();
-  esp_deep_sleep_start();  // not reached
 }
 
 bool wokeByTimer() { return esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_TIMER; }
 bool wokeByButton() { return esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_EXT1; }
+
+const char* wakeReason() {
+  switch (esp_sleep_get_wakeup_cause()) {
+    case ESP_SLEEP_WAKEUP_TIMER: return "timer";
+    case ESP_SLEEP_WAKEUP_EXT1: {
+      const uint64_t pins = esp_sleep_get_ext1_wakeup_status();
+      return (pins & ((1ULL << 4) | (1ULL << 5) | (1ULL << 6))) || pins == 0 ? "key" : "touch";
+    }
+    case ESP_SLEEP_WAKEUP_EXT0:
+    case ESP_SLEEP_WAKEUP_GPIO: return "key";
+    default: return "power";
+  }
+}
 
 int importCrossmuxWifi() {
   if (!SdMan.begin()) {

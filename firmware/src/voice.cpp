@@ -6,6 +6,7 @@
 #include <driver/gpio.h>
 #include <esp32-hal-log.h>
 
+#include "hw.h"
 #include "net.h"
 
 namespace voice {
@@ -51,6 +52,7 @@ std::string recordAndUpload(const std::function<bool()>& stillHeld) {
   while (n < maxSamples && (stillHeld() || millis() - t0 < 300)) {
     const int got = mic.read(pcm + n, min<size_t>(1024, maxSamples - n), 100);
     if (got > 0) n += got;
+    hw::feed();
   }
   mic.end();
   ESP_LOGI(TAG, "recorded %.1f s", n / static_cast<float>(kRate));
@@ -63,6 +65,7 @@ std::string recordAndUpload(const std::function<bool()>& stillHeld) {
   memmove(pcm, pcm + skip, (n - skip) * 2);
   n -= skip;
   wavHeader(buf, n);
+  hw::feed();
   net::Response r = net::postBytes("/api/voice", buf, 44 + n * 2, "audio/wav", 60000);
   free(buf);
   std::string id;
@@ -87,6 +90,7 @@ bool waitDone(const std::string& id, uint32_t timeoutMs) {
     net::freeBody(r);
     if (status == "done") return true;
     if (status == "error" || status == "failed" || r.status == 404) return false;
+    hw::feed();
     delay(1500);
   }
   return false;

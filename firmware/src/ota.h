@@ -5,6 +5,7 @@
 // previous slot. A version that failed is remembered and never offered again.
 #pragma once
 
+#include <functional>
 #include <string>
 
 namespace ota {
@@ -17,7 +18,9 @@ void bootCheck();
 void markGood();
 bool onTrial();
 // Check the manifest; when a newer, untried build exists, download, verify and reboot into it.
-// Returns a short status for logs and the console.
-std::string checkAndInstall(const std::string& manifestPath);
+// Returns a short status for logs and the console. beforeRestart (optional) runs once the new build is
+// verified and set to boot, just before the restart, with its version.
+std::string checkAndInstall(const std::string& manifestPath,
+                            const std::function<void(const std::string& version)>& beforeRestart = nullptr);
 
 }  // namespace ota

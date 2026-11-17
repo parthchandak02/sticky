@@ -54,7 +54,7 @@ def test_key_keeps_other_query_and_secure_behind_https(client):
 
 
 def test_bad_or_missing_key_shows_landing(client):
-    for url in ("/m/", f"/m/note?k=nope"):
+    for url in ("/m/", "/m/note?k=nope"):
         r = client.get(url)
         assert r.status_code == 401 and "Scan the code" in r.text and "set-cookie" not in r.headers
     assert client.get("/m/api/status").status_code == 401
