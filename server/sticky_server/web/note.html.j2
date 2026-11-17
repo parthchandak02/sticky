@@ -1,0 +1,49 @@
+{% extends "_base.html.j2" %}
+{% block title %}Note · Sticky{% endblock %}
+{% block h1 %}Note{% endblock %}
+{% block body %}
+<section class="sec">
+  <div class="sh"><h2>On the fridge</h2><span class="rule"></span></div>
+  <div class="pinned" id="pinned">
+    {% if note %}
+    <div class="q" id="pq">{{ note.text }}</div>
+    <div class="by" id="pb">{% if note.from %}{{ note.from }} · {% endif %}{{ note.ago }}</div>
+    {% else %}
+    <div class="q muted" id="pq">Nothing pinned</div><div class="by" id="pb"></div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="sec">
+  <div class="sh"><h2>New note</h2><span class="rule"></span></div>
+  <textarea class="input" id="text" rows="4" maxlength="160" placeholder="Write something short"></textarea>
+  <div class="count"><span id="n">0</span> / 160</div>
+  <div class="inline" style="margin-top:6px">
+    <input class="input" id="from" maxlength="12" placeholder="From" autocomplete="off">
+    <button class="btn fill" id="pin" style="flex:0 0 46%">{{ icon('pin') }}Pin it</button>
+  </div>
+</section>
+{% endblock %}
+{% block script %}
+<script>
+(() => {
+  const { $, toast, api, busy } = S;
+  const t = $('#text');
+  t.addEventListener('input', () => { $('#n').textContent = t.value.length; });
+  $('#from').value = localStorage.getItem('sticky_from') || '';
+  $('#pin').addEventListener('click', (e) => busy(e.currentTarget, 'Pinning', async () => {
+    const text = t.value.trim();
+    if (!text) { t.focus(); return; }
+    const from = $('#from').value.trim();
+    localStorage.setItem('sticky_from', from);
+    try {
+      await api('POST', '/m/api/note', { text, from });
+      $('#pq').textContent = text; $('#pq').classList.remove('muted');
+      $('#pb').textContent = (from ? from + ' · ' : '') + 'just now';
+      t.value = ''; $('#n').textContent = 0;
+      toast('Pinned');
+    } catch (err) { toast(err.message, true); }
+  }));
+})();
+</script>
+{% endblock %}

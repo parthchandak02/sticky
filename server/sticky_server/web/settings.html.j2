@@ -1,0 +1,188 @@
+{% extends "_base.html.j2" %}
+{% block title %}Settings · Sticky{% endblock %}
+{% block h1 %}Settings{% endblock %}
+{% block body %}
+
+<section class="sec">
+  <div class="sh"><h2>City</h2><span class="rule"></span></div>
+  <div class="card">
+    <div class="row">
+      {{ icon('pinmap') }}
+      <div class="grow"><div class="t serif" style="font-size:21px;font-weight:500" id="cityname">{{ city or ('Not set' if not latlon[0] else 'Custom place') }}</div>
+      <div class="s">{% if latlon[0] %}{{ latlon[0] }}, {{ latlon[1] }}{% else %}For the weather{% endif %}</div></div>
+      <button class="btn sm" id="citychange">Change</button>
+    </div>
+    <form class="row" id="cityform" hidden style="display:block">
+      <div class="inline"><input class="input" name="q" placeholder="City or ZIP" autocomplete="off" enterkeyhint="search"><button class="btn fill">Find</button></div>
+      <div id="cityresults"></div>
+    </form>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="sh"><h2>Calendars</h2><span class="rule"></span>
+    <details class="help"><summary aria-label="How to get the link">i</summary><div class="pop" style="left:auto;right:0">
+      <ol><li>Google Calendar on a computer</li><li>Settings, then your calendar</li><li>Copy <b>Secret address in iCal format</b></li></ol></div></details>
+  </div>
+  <div class="card" id="cals">
+    {% for c in calendars %}
+    <div class="row" data-i="{{ c.i }}">
+      <div class="grow"><div class="t">{{ c.name }}</div>
+        <div class="s {{ 'bad' if c.ok == false }}" data-st>{% if c.ok == false %}{{ c.error }}{% elif c.ok %}Working{% else %}{{ c.host }}{% endif %}</div></div>
+      <button class="icon-btn" data-test aria-label="Test">{{ icon('test') }}</button>
+      <button class="icon-btn" data-rm aria-label="Remove">{{ icon('trash') }}</button>
+    </div>
+    {% endfor %}
+    <form class="row" id="calform" style="display:block{% if calendars %};border-top:1px solid var(--rule){% endif %}">
+      {% if not calendars %}<div class="muted" style="font-size:14px;margin-bottom:2px">No calendars yet</div>{% endif %}
+      <input class="input" name="name" placeholder="Name" maxlength="40" autocomplete="off" style="margin-top:8px">
+      <input class="input" name="url" type="url" inputmode="url" placeholder="Secret iCal link" autocomplete="off" style="margin-top:8px" required>
+      <button class="btn fill full" style="margin-top:10px">{{ icon('plus') }}Add calendar</button>
+    </form>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="sh"><h2>Pages</h2><span class="rule"></span></div>
+  <div class="card" id="pages">
+    {% for p in pages %}
+    <div class="row" data-page="{{ p.name }}">
+      <div class="grow t">{{ p.label }}</div>
+      <button class="icon-btn" data-up aria-label="Move up">{{ icon('up') }}</button>
+      <button class="icon-btn" data-down aria-label="Move down">{{ icon('down') }}</button>
+      <label class="sw"><input type="checkbox" {{ 'checked' if p.on }} aria-label="Show {{ p.label }}"><i></i></label>
+    </div>
+    {% endfor %}
+    <div class="row"><div class="grow t muted">Settings</div><div class="s">Always last</div></div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="sh"><h2>Sound and sleep</h2><span class="rule"></span></div>
+  <div class="card">
+    <div class="row"><div class="grow t">Chime</div><label class="sw"><input type="checkbox" id="chime" {{ 'checked' if chime }} aria-label="Chime"><i></i></label></div>
+    <div class="row" style="display:block">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><div class="t">Wake every</div>
+        <details class="help"><summary aria-label="About sleep">i</summary><div class="pop" style="left:auto;right:0">On battery the Sticky sleeps this long between updates. Longer lasts longer.</div></details></div>
+      <div class="seg" id="sleep">{% for m in sleep_steps %}<button type="button" data-m="{{ m }}" class="{{ 'on' if m == sleep }}">{{ m if m < 60 else (m // 60) }}<small>{{ 'm' if m < 60 else 'h' }}</small></button>{% endfor %}</div>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="sh"><h2>Device</h2><span class="rule"></span></div>
+  <div class="card">
+    <div class="row" style="display:block;padding-top:6px">{% include "_status.html.j2" %}</div>
+    {% for r in reports %}
+    <div class="row"><div class="grow"><div class="t">{{ r.label }} <span class="s" style="font-weight:400">· {{ r.ago }}</span></div><div class="s multi {{ 'bad' if not r.ok }}">{{ r.text }}</div></div></div>
+    {% endfor %}
+    <div class="row" style="display:block">
+      <div class="actions" style="margin-top:0">
+        <button class="btn" data-cmd="wifi_test">{{ icon('wifi') }}Test Wi-Fi</button>
+        <button class="btn" data-cmd="ota">{{ icon('update') }}Update</button>
+      </div>
+      <div class="s" id="queued" style="margin-top:10px;text-align:center" {% if not pending %}hidden{% endif %}>Runs when the Sticky wakes</div>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <div class="sh"><h2>Phone access</h2><span class="rule"></span></div>
+  <div class="card"><div class="row">
+    {{ icon('key') }}
+    <div class="grow"><div class="t">Phone key</div><div class="s">New key signs out other phones</div></div>
+    <button class="btn sm danger" id="rotate">Rotate</button>
+  </div></div>
+</section>
+<div class="foot">Sticky</div>
+{% endblock %}
+{% block script %}
+<script>
+(() => {
+  const { $, $$, toast, api, busy } = S;
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // city
+  $('#citychange').addEventListener('click', () => { const f = $('#cityform'); f.hidden = !f.hidden; if (!f.hidden) f.q.focus(); });
+  $('#cityform').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const box = $('#cityresults'), q = e.target.q.value.trim();
+    if (!q) return;
+    box.innerHTML = '<div class="s" style="padding:12px 2px">Looking</div>';
+    try {
+      const res = await api('GET', '/m/api/geocode?q=' + encodeURIComponent(q));
+      if (!res.length) { box.innerHTML = '<div class="s" style="padding:12px 2px">No match</div>'; return; }
+      box.innerHTML = res.map((g, i) => `<button type="button" class="row" data-g="${i}" style="width:100%;text-align:left;padding:12px 2px">
+        <div class="grow"><div class="t">${esc(g.name)}</div><div class="s">${esc(g.region)}</div></div></button>`).join('');
+      $$('[data-g]', box).forEach((b) => b.addEventListener('click', async () => {
+        const g = res[+b.dataset.g];
+        try { await api('POST', '/m/api/city', { city: g.label, lat: g.lat, lon: g.lon }); location.reload(); }
+        catch (err) { toast(err.message, true); }
+      }));
+    } catch (err) { box.innerHTML = ''; toast(err.message, true); }
+  });
+
+  // calendars
+  const testText = (r) => r.ok ? `${r.count} ${r.count === 1 ? 'event' : 'events'} this week` : r.error;
+  $$('#cals [data-test]').forEach((b) => b.addEventListener('click', () => busy(b, '', async () => {
+    const row = b.closest('.row'), st = row.querySelector('[data-st]');
+    st.textContent = 'Testing'; st.classList.remove('bad');
+    try { const r = await api('POST', `/m/api/calendars/${row.dataset.i}/test`); st.textContent = testText(r); st.classList.toggle('bad', !r.ok); }
+    catch (err) { st.textContent = err.message; st.classList.add('bad'); }
+  })));
+  $$('#cals [data-rm]').forEach((b) => b.addEventListener('click', async () => {
+    const row = b.closest('.row');
+    if (!confirm(`Remove “${row.querySelector('.t').textContent}”?`)) return;
+    try { await api('DELETE', '/m/api/calendars/' + row.dataset.i); location.reload(); }
+    catch (err) { toast(err.message, true); }
+  }));
+  $('#calform').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = e.target, btn = f.querySelector('button');
+    busy(btn, 'Checking', async () => {
+      try {
+        const test = await api('POST', '/m/api/calendars/test', { url: f.url.value.trim() });
+        if (!test.ok) { toast(test.error, true); return; }
+        await api('POST', '/m/api/calendars', { name: f.name.value.trim(), url: f.url.value.trim() });
+        toast(testText(test)); setTimeout(() => location.reload(), 700);
+      } catch (err) { toast(err.message, true); }
+    });
+  });
+
+  // pages
+  const savePages = async () => {
+    const deck = $$('#pages [data-page]').filter((r) => r.querySelector('input').checked).map((r) => r.dataset.page);
+    try { await api('POST', '/m/api/prefs', { deck }); toast('Saved'); }
+    catch (err) { toast(err.message, true); location.reload(); }
+  };
+  $$('#pages [data-page]').forEach((row) => {
+    row.querySelector('input').addEventListener('change', savePages);
+    row.querySelector('[data-up]').addEventListener('click', () => { const p = row.previousElementSibling; if (p && p.dataset.page) { row.parentNode.insertBefore(row, p); savePages(); } });
+    row.querySelector('[data-down]').addEventListener('click', () => { const n = row.nextElementSibling; if (n && n.dataset.page) { row.parentNode.insertBefore(n, row); savePages(); } });
+  });
+
+  // sound and sleep
+  $('#chime').addEventListener('change', async (e) => {
+    try { await api('POST', '/m/api/prefs', { chime: e.target.checked }); toast(e.target.checked ? 'Chime on' : 'Chime off'); }
+    catch (err) { toast(err.message, true); }
+  });
+  $$('#sleep button').forEach((b) => b.addEventListener('click', async () => {
+    try {
+      await api('POST', '/m/api/prefs', { sleep_minutes: +b.dataset.m });
+      $$('#sleep button').forEach((x) => x.classList.toggle('on', x === b)); toast('Saved');
+    } catch (err) { toast(err.message, true); }
+  }));
+
+  // device
+  $$('[data-cmd]').forEach((b) => b.addEventListener('click', () => busy(b, 'Sending', async () => {
+    try { await api('POST', '/m/api/command', { cmd: b.dataset.cmd }); $('#queued').hidden = false; toast('Sent to the Sticky'); }
+    catch (err) { toast(err.message, true); }
+  })));
+  $('#rotate').addEventListener('click', async () => {
+    if (!confirm('Make a new phone key? Other phones will need to scan again.')) return;
+    try { await api('POST', '/m/api/rotate'); toast('New key made'); }
+    catch (err) { toast(err.message, true); }
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,90 @@
+{% extends "_base.html.j2" %}
+{% block title %}Book · Sticky{% endblock %}
+{% block h1 %}Book{% endblock %}
+{% block body %}
+<div id="off" hidden>
+  <div class="card empty" style="margin-top:22px"><div class="serif">Not available yet</div><div class="muted">Books come with the next server update</div></div>
+</div>
+
+<div id="on">
+  <label class="drop" id="pick" style="aspect-ratio:auto;padding:30px 16px">
+    <input type="file" id="file" accept=".pdf,.epub,.txt,.md,application/pdf,application/epub+zip,text/plain">
+    <div>{{ icon('upload') }}<div class="serif">Upload a book</div><div class="muted" style="font-size:14px">PDF, EPUB or text</div></div>
+  </label>
+  <div id="progress" hidden>
+    <div class="ptext" style="margin-top:14px"><span id="fname" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:70%"></span><span id="ppct"></span></div>
+    <div class="prog"><i></i></div>
+    <div class="ptext"><span id="pstate">Uploading</span><span></span></div>
+  </div>
+  <div id="result"></div>
+
+  <section class="sec">
+    <div class="sh"><h2>Library</h2><span class="rule"></span></div>
+    <div class="card" id="lib"><div class="empty"><div class="muted">Loading</div></div></div>
+  </section>
+</div>
+{% endblock %}
+{% block script %}
+<script>
+(() => {
+  const { $, toast, api, upload } = S;
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6.5h16M9.5 6.5V4h5v2.5M6.5 6.5l1 14h9l1-14"/></svg>';
+
+  async function load() {
+    let books;
+    try { books = await api('GET', '/api/books'); }
+    catch (err) {
+      if (err.status === 404 || err.status === 405) { $('#on').hidden = true; $('#off').hidden = false; return; }
+      $('#lib').innerHTML = `<div class="empty"><div class="muted">${esc(err.message)}</div></div>`; return;
+    }
+    if (!Array.isArray(books) || !books.length) {
+      $('#lib').innerHTML = '<div class="empty"><div class="serif">No books yet</div><div class="muted">Upload one above</div></div>';
+      return;
+    }
+    $('#lib').innerHTML = books.map((b) => {
+      const pages = b.pages || 0, page = Math.min(b.page || 0, pages);
+      const pct = pages ? Math.round((page / pages) * 100) : 0;
+      return `<div class="row" data-id="${esc(b.id)}"><span class="book-cover"></span>
+        <div class="grow"><div class="t serif" style="font-size:19px;font-weight:500">${esc(b.title || 'Untitled')}</div>
+        <div class="s">${page ? `Page ${page} of ${pages}` : `${pages} pages`}</div>
+        <div class="minibar"><i style="width:${pct}%"></i></div></div>
+        <button class="icon-btn" data-del="${esc(b.id)}" aria-label="Delete">${TRASH}</button></div>`;
+    }).join('');
+  }
+
+  $('#lib').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-del]');
+    if (!b) return;
+    const title = b.closest('.row').querySelector('.t').textContent;
+    if (!confirm(`Delete “${title}”?`)) return;
+    try { await api('DELETE', '/api/books/' + encodeURIComponent(b.dataset.del)); toast('Deleted'); load(); }
+    catch (err) { toast(err.message, true); }
+  });
+
+  $('#file').addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    $('#result').innerHTML = '';
+    $('#fname').textContent = f.name; $('#progress').hidden = false;
+    const bar = $('#progress .prog');
+    const fd = new FormData(); fd.append('file', f, f.name);
+    try {
+      const r = await upload('/api/books', fd, (p) => {
+        if (p < 0) { bar.classList.add('busy'); $('#pstate').textContent = 'Making pages'; $('#ppct').textContent = ''; }
+        else { bar.firstElementChild.style.width = Math.round(p * 100) + '%'; $('#ppct').textContent = Math.round(p * 100) + '%'; }
+      });
+      $('#result').innerHTML = `<div class="result"><b>${esc(r.title || f.name)}</b>${r.pages || 0} pages, in the library</div>`;
+      load();
+    } catch (err) {
+      if (err.status === 404) { $('#on').hidden = true; $('#off').hidden = false; }
+      else $('#result').innerHTML = `<div class="result bad">${esc(err.message)}</div>`;
+    } finally {
+      $('#progress').hidden = true; bar.classList.remove('busy'); bar.firstElementChild.style.width = '0';
+      $('#pstate').textContent = 'Uploading'; $('#file').value = '';
+    }
+  });
+  load();
+})();
+</script>
+{% endblock %}

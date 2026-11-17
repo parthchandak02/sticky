@@ -1,0 +1,92 @@
+{% extends "_base.html.j2" %}
+{% block title %}Photo · Sticky{% endblock %}
+{% block h1 %}Photo{% endblock %}
+{% block body %}
+<label class="drop" id="pick">
+  <input type="file" id="file" accept="image/*">
+  <div>{{ icon('camera') }}<div class="serif">Choose a photo</div><div class="muted" style="font-size:14px">or take one</div></div>
+</label>
+
+<div id="ready" hidden>
+  <figure class="print">
+    <div class="img" id="img"></div>
+    <figcaption class="cap"><em id="capview"></em><span id="byview"></span></figcaption>
+  </figure>
+  <div class="inline" style="margin-top:14px">
+    <input class="input" id="caption" maxlength="40" placeholder="Caption" autocomplete="off">
+    <input class="input" id="from" maxlength="12" placeholder="From" style="flex:0 0 34%" autocomplete="off">
+  </div>
+  <button class="btn fill full" id="send" style="margin-top:12px">{{ icon('send') }}Send to Sticky</button>
+  <div id="progress" hidden><div class="prog"><i></i></div><div class="ptext"><span id="pstate">Sending</span><span id="ppct"></span></div></div>
+  <div style="text-align:center;margin-top:16px"><button class="retake" id="again">Choose another</button></div>
+</div>
+
+<div id="done" hidden>
+  <div class="result"><b>On the fridge</b>Shows on the Sticky's next wake</div>
+  <button class="btn full" id="more" style="margin-top:12px">{{ icon('plus') }}Send another</button>
+</div>
+{% endblock %}
+{% block script %}
+<script>
+(() => {
+  const { $, toast, upload } = S;
+  let blob = null, name = 'photo.jpg';
+  const show = (id) => ['pick', 'ready', 'done'].forEach((x) => { $('#' + x).hidden = x !== id; });
+  const reset = () => { $('#file').value = ''; blob = null; show('pick'); };
+
+  // Shrink on the phone: quick to send, and the browser turns HEIC into JPEG on the way.
+  function toJpeg(file) {
+    return new Promise((resolve) => {
+      const url = URL.createObjectURL(file);
+      const im = new Image();
+      im.onload = () => {
+        const k = Math.min(1, 1800 / Math.max(im.naturalWidth, im.naturalHeight));
+        const c = document.createElement('canvas');
+        c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        c.toBlob((b) => resolve({ blob: b || file, url, name: b ? 'photo.jpg' : file.name }), 'image/jpeg', 0.88);
+      };
+      im.onerror = () => resolve({ blob: file, url: null, name: file.name });
+      im.src = url;
+    });
+  }
+
+  $('#file').addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const r = await toJpeg(f);
+    blob = r.blob; name = r.name;
+    $('#img').style.backgroundImage = r.url ? `url(${r.url})` : '';
+    $('#img').textContent = '';
+    if (!r.url) { $('#img').innerHTML = '<div class="empty"><div class="serif">No preview</div></div>'; }
+    show('ready');
+  });
+  const sync = () => { $('#capview').textContent = $('#caption').value; $('#byview').textContent = $('#from').value ? 'from ' + $('#from').value : ''; };
+  $('#caption').addEventListener('input', sync); $('#from').addEventListener('input', sync);
+  $('#from').value = localStorage.getItem('sticky_from') || ''; sync();
+
+  $('#send').addEventListener('click', async () => {
+    if (!blob) return;
+    localStorage.setItem('sticky_from', $('#from').value.trim());
+    const fd = new FormData(); fd.append('file', blob, name);
+    const q = new URLSearchParams({ caption: $('#caption').value.trim(), sender: $('#from').value.trim() });
+    $('#send').disabled = true; $('#progress').hidden = false;
+    const bar = $('#progress .prog');
+    try {
+      await upload('/m/api/photo?' + q, fd, (p) => {
+        if (p < 0) { bar.classList.add('busy'); $('#pstate').textContent = 'Saving'; $('#ppct').textContent = ''; }
+        else { bar.firstElementChild.style.width = Math.round(p * 100) + '%'; $('#ppct').textContent = Math.round(p * 100) + '%'; }
+      });
+      show('done'); $('#caption').value = ''; sync();
+    } catch (err) {
+      toast(err.message, true);
+    } finally {
+      $('#send').disabled = false; $('#progress').hidden = true; bar.classList.remove('busy'); bar.firstElementChild.style.width = '0';
+      $('#pstate').textContent = 'Sending';
+    }
+  });
+  $('#again').addEventListener('click', reset);
+  $('#more').addEventListener('click', reset);
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% set st = status %}
+<div class="status" aria-label="Sticky status">
+{% if st.known %}
+  <span class="it"><span class="dot {{ 'on' if st.online }}"></span>{{ 'Online' if st.online else 'Asleep' }}</span>
+  {% if st.battery is not none %}<span class="it"><span class="batt"><i style="width:{{ ([st.battery, 100]|min) * 0.15 }}px"></i></span>{{ st.battery }}%{% if st.charging %} +{% endif %}</span>{% endif %}
+  {% if st.ssid or st.bars %}<span class="it"><span class="bars">{% for b in range(4) %}<i class="{{ 'on' if b < st.bars }}"></i>{% endfor %}</span>{{ st.ssid or 'Wi-Fi' }}</span>{% endif %}
+  {% if st.firmware %}<span class="it">{{ st.firmware }}</span>{% endif %}
+  {% if st.seen %}<span class="it">{{ st.seen }}</span>{% endif %}
+{% else %}
+  <span class="it"><span class="dot"></span>Not seen yet</span>
+{% endif %}
+</div>

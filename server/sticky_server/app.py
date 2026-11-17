@@ -14,9 +14,10 @@ from fastapi import Depends, FastAPI, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from rich.console import Console
 
-from . import config
+from . import config, fridge, phone
 from .render import draw, pages
 from .live import Live
+from .prefs import Prefs
 from .screens import Renderer
 from .state import State
 from .usage import UsageCache
@@ -26,6 +27,7 @@ console = Console()
 settings = config.load()
 HOST = socket.gethostname().split(".")[0]
 state = State(settings.state_file)
+prefs = Prefs(settings.prefs_file, settings)
 usage = UsageCache(settings, HOST, state.usage_pushes)
 voice = VoiceJobs(settings)
 renderer = Renderer()
@@ -57,7 +59,8 @@ def _label(host: str) -> str:
     return settings.host_labels.get(host, host)
 
 
-live = Live(settings, state, usage, lambda h: settings.host_labels.get(h, h))
+live = Live(settings, state, usage, lambda h: settings.host_labels.get(h, h), prefs)
+app.include_router(phone.router(settings, state, prefs, live))
 
 
 def _labelled_usage() -> dict:
@@ -289,30 +292,15 @@ def permission_expire(pid: str) -> dict[str, bool]:
 @app.post("/api/fridge/note", dependencies=[Depends(auth)])
 async def fridge_note(request: Request) -> dict[str, bool]:
     body = await _json(request)
-    text = str(body.get("text", "")).strip()
-    if not text:
-        raise HTTPException(400, "text is required")
-    (settings.fridge_dir / "note.json").write_text(json.dumps(
-        {"text": text[:160], "from": str(body.get("from", ""))[:12], "at": time.time()}))
-    state.fridge_update(note_heart=None)
+    fridge.save_note(settings, state, body.get("text", ""), body.get("from", ""))
     return {"ok": True}
 
 
 @app.post("/api/fridge/photo", dependencies=[Depends(auth)])
 async def fridge_photo(file: UploadFile, caption: str = "", sender: str = "", taken: str = "",
                        place: str = "") -> dict[str, str]:
-    data = await file.read()
-    suffix = "." + (file.filename or "p.jpg").rsplit(".", 1)[-1].lower()
-    if suffix not in (".jpg", ".jpeg", ".png", ".webp") or len(data) < 1000:
-        raise HTTPException(400, "send a jpg, png or webp photo")
-    d = settings.fridge_dir / "photos"
-    d.mkdir(parents=True, exist_ok=True)
-    name = time.strftime("%Y%m%d-%H%M%S")
-    (d / f"{name}{suffix}").write_bytes(data)
-    (d / f"{name}.json").write_text(json.dumps({"caption": caption[:40], "from": sender[:12], "at": time.time(),
-                                                  "taken": taken[:10], "place": place[:40]}))
-    state.fridge_update(photo_index=0)
-    return {"id": name}
+    return {"id": fridge.save_photo(settings, state, await file.read(), file.filename or "",
+                                    caption, sender, taken, place)}
 
 
 # ---- Claude Code intake ---------------------------------------------------

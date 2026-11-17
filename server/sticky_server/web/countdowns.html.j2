@@ -1,0 +1,61 @@
+{% extends "_base.html.j2" %}
+{% block title %}Countdowns · Sticky{% endblock %}
+{% block h1 %}Countdowns{% endblock %}
+{% block topright %}<button class="back" id="add" aria-label="Add a date">{{ icon('plus') }}</button>{% endblock %}
+{% block body %}
+<form class="card" id="new" style="margin-top:22px;padding:4px 14px 14px" {% if countdowns %}hidden{% endif %}>
+  <label class="field"><span>What</span><input class="input" name="title" maxlength="40" placeholder="Lisbon" autocomplete="off" required></label>
+  <label class="field"><span>When</span><input class="input" type="date" name="date" min="{{ today }}" required></label>
+  <button class="btn fill full" style="margin-top:14px">{{ icon('plus') }}Add</button>
+</form>
+
+<section class="sec">
+  <div class="sh"><h2>Coming up</h2><span class="rule"></span></div>
+  <div class="card" id="list">
+  {% for c in countdowns %}
+    <div class="cd {{ 'past' if c.past }}" data-id="{{ c.id }}">
+      <div class="n">{{ c.days if not c.past else '0' }}<small>{{ 'today' if c.days == 0 else ('day' if c.days == 1 else ('past' if c.past else 'days')) }}</small></div>
+      <div class="grow" style="min-width:0"><div class="t serif" style="font-size:21px;font-weight:500;line-height:1.15">{{ c.title }}</div><div class="s">{{ c.nice }}</div></div>
+      <button class="icon-btn" data-edit aria-label="Edit">{{ icon('edit') }}</button>
+    </div>
+    <form class="edit" data-for="{{ c.id }}" hidden>
+      <label class="field"><span>What</span><input class="input" name="title" maxlength="40" value="{{ c.title }}" required></label>
+      <label class="field"><span>When</span><input class="input" type="date" name="date" value="{{ c.date }}" required></label>
+      <div class="actions"><button type="button" class="btn danger" data-del>{{ icon('trash') }}Delete</button><button class="btn fill">Save</button></div>
+    </form>
+  {% else %}
+    <div class="empty"><div class="serif">No dates yet</div><div class="muted">Add one above</div></div>
+  {% endfor %}
+  </div>
+</section>
+{% endblock %}
+{% block script %}
+<script>
+(() => {
+  const { $, $$, toast, api } = S;
+  const vals = (f) => ({ title: f.title.value.trim(), date: f.date.value });
+  $('#add').addEventListener('click', () => { const f = $('#new'); f.hidden = !f.hidden; if (!f.hidden) f.title.focus(); });
+  $('#new').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try { await api('POST', '/m/api/countdowns', vals(e.target)); location.reload(); }
+    catch (err) { toast(err.message, true); }
+  });
+  $$('[data-edit]').forEach((b) => b.addEventListener('click', () => {
+    const id = b.closest('.cd').dataset.id;
+    $$('form.edit').forEach((f) => { f.hidden = f.dataset.for !== id || !f.hidden; });
+  }));
+  $$('form.edit').forEach((f) => {
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try { await api('PUT', '/m/api/countdowns/' + f.dataset.for, vals(f)); location.reload(); }
+      catch (err) { toast(err.message, true); }
+    });
+    f.querySelector('[data-del]').addEventListener('click', async () => {
+      if (!confirm(`Delete “${f.title.defaultValue}”?`)) return;
+      try { await api('DELETE', '/m/api/countdowns/' + f.dataset.for); location.reload(); }
+      catch (err) { toast(err.message, true); }
+    });
+  });
+})();
+</script>
+{% endblock %}

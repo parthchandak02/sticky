@@ -14,6 +14,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from .config import Settings
+from .prefs import Prefs
 from .screens import LIVE_IMG, dither_photo
 from .state import State
 from .voice import recent_notes
@@ -81,13 +82,69 @@ class Cached:
                 self.at = time.time()
             return self.value
 
+    def reset(self) -> None:
+        with self._lock:
+            self.at = 0.0
+
+
+def parse_ics(content: bytes, tz: ZoneInfo, start: datetime, end: datetime) -> list[dict[str, Any]]:
+    """Events between start and end, recurring ones expanded, as plain dicts with epoch seconds."""
+    import icalendar
+    import recurring_ical_events
+
+    events = []
+    for ev in recurring_ical_events.of(icalendar.Calendar.from_ical(content)).between(start, end):
+        s, e = ev.get("DTSTART").dt, (ev.get("DTEND") or ev.get("DTSTART")).dt
+        all_day = not isinstance(s, datetime)
+        if all_day:
+            s = datetime.combine(s, datetime.min.time(), tz)
+            e = datetime.combine(e, datetime.min.time(), tz)
+        elif s.tzinfo is None:
+            s, e = s.replace(tzinfo=tz), e.replace(tzinfo=tz)
+        events.append({"title": str(ev.get("SUMMARY", "Busy")), "where": str(ev.get("LOCATION", "") or ""),
+                       "start": s.astimezone(tz).timestamp(), "end": e.astimezone(tz).timestamp(),
+                       "all_day": all_day})
+    return sorted(events, key=lambda x: x["start"])
+
+
+def fetch_ics(url: str) -> bytes:
+    import httpx
+
+    if url.startswith("webcal://"):
+        url = "https://" + url.removeprefix("webcal://")
+    r = httpx.get(url, timeout=10, follow_redirects=True)
+    r.raise_for_status()
+    if b"BEGIN:VCALENDAR" not in r.content[:2048]:
+        raise ValueError("not an iCal file")
+    return r.content
+
+
+def _short_error(exc: Exception) -> str:
+    import httpx
+
+    if isinstance(exc, httpx.HTTPStatusError):
+        code = exc.response.status_code
+        return {401: "Link refused", 403: "Link refused", 404: "Link not found"}.get(code, f"Server said {code}")
+    if isinstance(exc, httpx.TimeoutException):
+        return "Timed out"
+    if isinstance(exc, httpx.HTTPError):
+        return "Could not reach it"
+    if isinstance(exc, ValueError):
+        return "Not a calendar link"
+    return "Could not read it"
+
 
 class Live:
-    def __init__(self, settings: Settings, state: State, usage, label):
+    EVENT_DAYS = 4
+
+    def __init__(self, settings: Settings, state: State, usage, label, prefs: Prefs | None = None):
         self.s, self.state, self.usage, self.label = settings, state, usage, label
+        self.prefs = prefs or Prefs(settings.prefs_file, settings)
         self.tz = ZoneInfo(settings.tz)
         self.weather = Cached(900, self._fetch_weather)
-        self.events = Cached(600, self._fetch_events)
+        self._weather_for: tuple[str, str] | None = None
+        self._cals: dict[str, Cached] = {}
+        self.calendar_status: dict[str, dict[str, Any]] = {}  # url -> {ok, error, count, at}
 
     def now(self) -> datetime:
         return datetime.now(self.tz)
@@ -150,12 +207,13 @@ class Live:
 
     # ---- Today --------------------------------------------------------------------
     def _fetch_weather(self) -> dict[str, Any] | None:
-        if not (self.s.lat and self.s.lon):
+        lat, lon = self.prefs.latlon()
+        if not (lat and lon):
             return None
         import httpx
 
         r = httpx.get("https://api.open-meteo.com/v1/forecast", timeout=8, params={
-            "latitude": self.s.lat, "longitude": self.s.lon, "timezone": self.s.tz,
+            "latitude": lat, "longitude": lon, "timezone": self.s.tz,
             "current": "temperature_2m,weather_code", "hourly": "precipitation_probability",
             "daily": "temperature_2m_max,temperature_2m_min", "forecast_days": 1})
         r.raise_for_status()
@@ -172,31 +230,53 @@ class Live:
         return {0: "Clear", 1: "Mostly clear", 2: "Partly cloudy", 3: "Cloudy", 45: "Fog", 48: "Fog"}.get(
             code, "Showers" if code >= 50 else "Cloudy")
 
-    def _fetch_events(self) -> list[dict[str, Any]]:
-        if not self.s.calendar_ics:
-            return []
-        import httpx
-        import icalendar
-        import recurring_ical_events
-
-        r = httpx.get(self.s.calendar_ics, timeout=10, follow_redirects=True)
-        r.raise_for_status()
+    def _fetch_calendar(self, url: str) -> list[dict[str, Any]]:
         start = self.now().replace(hour=0, minute=0, second=0, microsecond=0)
-        events = []
-        for ev in recurring_ical_events.of(icalendar.Calendar.from_ical(r.content)).between(start, start + timedelta(days=4)):
-            s, e = ev.get("DTSTART").dt, (ev.get("DTEND") or ev.get("DTSTART")).dt
-            all_day = not isinstance(s, datetime)
-            if all_day:
-                s = datetime.combine(s, datetime.min.time(), self.tz)
-                e = datetime.combine(e, datetime.min.time(), self.tz)
-            events.append({"title": str(ev.get("SUMMARY", "Busy")), "where": str(ev.get("LOCATION", "") or ""),
-                           "start": s.astimezone(self.tz).timestamp(), "end": e.astimezone(self.tz).timestamp(),
-                           "all_day": all_day})
-        return sorted(events, key=lambda x: x["start"])
+        try:
+            events = parse_ics(fetch_ics(url), self.tz, start, start + timedelta(days=self.EVENT_DAYS))
+        except Exception as exc:
+            self.calendar_status[url] = {"ok": False, "error": _short_error(exc), "at": time.time()}
+            raise
+        self.calendar_status[url] = {"ok": True, "count": len(events), "at": time.time()}
+        return events
+
+    def events(self) -> list[dict[str, Any]]:
+        """Events from every saved calendar, merged. One broken link never hides the others."""
+        cals = self.prefs.calendars()
+        urls = {c["url"] for c in cals}
+        for gone in set(self._cals) - urls:
+            self._cals.pop(gone, None)
+            self.calendar_status.pop(gone, None)
+        out = []
+        for c in cals:
+            cache = self._cals.get(c["url"])
+            if cache is None:
+                cache = self._cals[c["url"]] = Cached(600, lambda u=c["url"]: self._fetch_calendar(u))
+            out += [{**e, "calendar": c.get("name", "")} for e in cache.get() or []]
+        return sorted(out, key=lambda x: x["start"])
+
+    def test_calendar(self, url: str, days: int = 7) -> dict[str, Any]:
+        """Fetch a calendar now: how many events in the next `days` days, or why it failed."""
+        start = self.now().replace(hour=0, minute=0, second=0, microsecond=0)
+        try:
+            events = parse_ics(fetch_ics(url), self.tz, start, start + timedelta(days=days))
+        except Exception as exc:
+            res = {"ok": False, "error": _short_error(exc)}
+            self.calendar_status[url] = {**res, "at": time.time()}
+            return res
+        self._cals.pop(url, None)  # the screens pick it up on their next refresh
+        self.calendar_status[url] = {"ok": True, "count": len(events), "at": time.time()}
+        nxt = next((e for e in events if e["end"] > time.time()), None)
+        return {"ok": True, "count": len(events),
+                "next": nxt and {"title": nxt["title"],
+                                 "when": datetime.fromtimestamp(nxt["start"], self.tz).strftime("%a %-d %b")}}
 
     def _today(self, now: datetime) -> dict[str, Any]:
+        if self.prefs.latlon() != self._weather_for:
+            self._weather_for = self.prefs.latlon()
+            self.weather.reset()
         w = self.weather.get()
-        events = self.events.get() or []
+        events = self.events()
         day0 = now.replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
         hour = lambda ts: (ts - day0) / 3600  # noqa: E731
         todays = [e for e in events if not e["all_day"] and day0 <= e["start"] < day0 + 86400]
@@ -218,7 +298,9 @@ class Live:
                 when, aside = st.strftime("%a"), st.strftime("%-H:%M")
             cards.append({"when": when, "aside": aside, "what": e["title"], "sub": e["where"]})
         if not cards:
-            cards = [{"when": "Free", "aside": "", "what": "Nothing on the calendar", "sub": ""}]
+            cards = ([{"when": "Free", "aside": "", "what": "Nothing on the calendar", "sub": ""}]
+                     if self.prefs.calendars() else
+                     [{"when": "Calendar", "aside": "", "what": "Add a calendar", "sub": "From Settings on your phone"}])
         out = {"day": now.strftime("%A"), "date": now.strftime("%-d %B"), "events": line,
                "now_h": round(now.hour + now.minute / 60, 2), "cards": cards,
                "temp": "", "hi": "", "lo": "", "sky": "", "inside": ""}
@@ -228,22 +310,33 @@ class Live:
         return out
 
     # ---- countdowns ------------------------------------------------------------
+    @staticmethod
+    def _days_to(title: str, days: int) -> str:
+        if title.lower().startswith(("day", "until ", "to ")):
+            return title
+        return f"{'day' if days == 1 else 'days'} to {title}"
+
     def _countdown(self, today: date) -> dict[str, Any]:
-        try:
-            items = json.loads(self.s.countdowns_file.read_text())
-        except (OSError, json.JSONDecodeError):
-            items = []
-        items = [i for i in items if date.fromisoformat(i["date"]) >= today]
+        items = []
+        for i in self.prefs.countdowns():
+            try:
+                d = date.fromisoformat(str(i.get("date"))[:10])
+            except ValueError:
+                continue
+            if d >= today:
+                items.append({**i, "d": d, "days": (d - today).days, "title": str(i.get("title") or "?")})
         if not items:
-            return {"days": 0, "what": "Add a date to countdowns.json", "month": today.strftime("%B %Y"),
+            return {"days": 0, "what": "Add a date from Settings", "month": today.strftime("%B %Y"),
                     "first_weekday": cal.monthrange(today.year, today.month)[0],
-                    "month_days": cal.monthrange(today.year, today.month)[1], "day": today.day, "next": []}
+                    "month_days": cal.monthrange(today.year, today.month)[1], "day": today.day, "next": [],
+                    "empty": True}
         main, rest = items[0], items[1:]
-        d = date.fromisoformat(main["date"])
-        return {"days": (d - today).days, "what": main.get("what") or f"days to {main['name']}",
+        d = main["d"]
+        return {"days": main["days"], "what": self._days_to(main["title"], main["days"]), "title": main["title"],
+                "id": main.get("id", ""), "date": d.isoformat(),
                 "month": d.strftime("%B %Y"), "first_weekday": cal.monthrange(d.year, d.month)[0],
                 "month_days": cal.monthrange(d.year, d.month)[1], "day": d.day,
-                "next": [{"name": i["name"], "days": (date.fromisoformat(i["date"]) - today).days} for i in rest[:2]]}
+                "next": [{"name": i["title"], "days": i["days"], "id": i.get("id", "")} for i in rest[:2]]}
 
     # ---- fridge ---------------------------------------------------------------
     def _note(self) -> dict[str, Any]:

@@ -1,0 +1,25 @@
+{% from "_icons.html.j2" import icon %}<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f1ea">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sticky">
+<title>{% block title %}Sticky{% endblock %}</title>
+<link rel="preload" href="/m/fonts/Newsreader-VF.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="/m/static/phone.css">
+<script src="/m/static/phone.js"></script>
+</head><body>
+<main class="wrap">
+{% block head %}
+<header class="top">
+  <a class="back" href="/m/" aria-label="Back">{{ icon('back') }}</a>
+  <h1>{% block h1 %}{% endblock %}</h1>
+  {% block topright %}{% endblock %}
+</header>
+{% endblock %}
+{% block body %}{% endblock %}
+</main>
+{% block script %}{% endblock %}
+</body></html>
