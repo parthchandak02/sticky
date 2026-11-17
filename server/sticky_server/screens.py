@@ -40,6 +40,9 @@ HOTSPOT_JS = """() => [...document.querySelectorAll('[data-tap],[data-hold]')].m
 def environment() -> Environment:
     env = Environment(loader=FileSystemLoader(TEMPLATES), autoescape=True)
     env.filters.update(cos=math.cos, sin=math.sin)
+    from .qr import svg as qr_svg  # {{ qr_svg(link, 300)|safe }}
+
+    env.globals["qr_svg"] = qr_svg
     return env
 
 

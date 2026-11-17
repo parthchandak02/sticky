@@ -385,5 +385,1399 @@
    "w": 109,
    "h": 48
   }
+ ],
+ "settings": [
+  {
+   "kind": "tap",
+   "action": "do:wifi_test",
+   "x": 24,
+   "y": 406,
+   "w": 170,
+   "h": 52
+  },
+  {
+   "kind": "hold",
+   "action": "do:ota",
+   "x": 204,
+   "y": 406,
+   "w": 170,
+   "h": 52
+  },
+  {
+   "kind": "tap",
+   "action": "open:settings_wifi",
+   "x": 418,
+   "y": 46,
+   "w": 358,
+   "h": 64
+  },
+  {
+   "kind": "tap",
+   "action": "open:settings_update",
+   "x": 418,
+   "y": 110,
+   "w": 358,
+   "h": 64
+  },
+  {
+   "kind": "tap",
+   "action": "open:settings_pages",
+   "x": 418,
+   "y": 174,
+   "w": 358,
+   "h": 64
+  },
+  {
+   "kind": "tap",
+   "action": "open:countdowns",
+   "x": 418,
+   "y": 238,
+   "w": 358,
+   "h": 64
+  },
+  {
+   "kind": "tap",
+   "action": "edit:note",
+   "x": 418,
+   "y": 302,
+   "w": 358,
+   "h": 64
+  },
+  {
+   "kind": "tap",
+   "action": "open:qr_phone",
+   "x": 418,
+   "y": 366,
+   "w": 358,
+   "h": 64
+  }
+ ],
+ "settings_wifi": [
+  {
+   "kind": "tap",
+   "action": "back",
+   "x": 0,
+   "y": 0,
+   "w": 300,
+   "h": 56
+  },
+  {
+   "kind": "tap",
+   "action": "do:wifi_scan",
+   "x": 24,
+   "y": 350,
+   "w": 130,
+   "h": 50
+  },
+  {
+   "kind": "tap",
+   "action": "do:wifi_test",
+   "x": 162,
+   "y": 350,
+   "w": 130,
+   "h": 50
+  },
+  {
+   "kind": "hold",
+   "action": "do:portal",
+   "x": 24,
+   "y": 408,
+   "w": 268,
+   "h": 50
+  },
+  {
+   "kind": "hold",
+   "action": "wifi:forget:Home 5G",
+   "x": 623,
+   "y": 86,
+   "w": 153,
+   "h": 46
+  },
+  {
+   "kind": "hold",
+   "action": "wifi:forget:Studio",
+   "x": 623,
+   "y": 148,
+   "w": 153,
+   "h": 46
+  },
+  {
+   "kind": "hold",
+   "action": "wifi:forget:Corner Cafe",
+   "x": 623,
+   "y": 210,
+   "w": 153,
+   "h": 46
+  },
+  {
+   "kind": "tap",
+   "action": "wifi:pick:Neighbours",
+   "x": 332,
+   "y": 264,
+   "w": 444,
+   "h": 62
+  },
+  {
+   "kind": "tap",
+   "action": "wifi:pick:Library Guest",
+   "x": 332,
+   "y": 326,
+   "w": 444,
+   "h": 62
+  }
+ ],
+ "settings_update": [
+  {
+   "kind": "tap",
+   "action": "back",
+   "x": 0,
+   "y": 0,
+   "w": 300,
+   "h": 56
+  },
+  {
+   "kind": "hold",
+   "action": "do:ota",
+   "x": 546,
+   "y": 56,
+   "w": 210,
+   "h": 210
+  },
+  {
+   "kind": "hold",
+   "action": "do:reboot",
+   "x": 541,
+   "y": 406,
+   "w": 220,
+   "h": 52
+  }
+ ],
+ "settings_pages": [
+  {
+   "kind": "tap",
+   "action": "back",
+   "x": 0,
+   "y": 0,
+   "w": 300,
+   "h": 56
+  },
+  {
+   "kind": "tap",
+   "action": "page:toggle:board",
+   "x": 24,
+   "y": 80,
+   "w": 244,
+   "h": 88
+  },
+  {
+   "kind": "tap",
+   "action": "page:toggle:today",
+   "x": 278,
+   "y": 80,
+   "w": 244,
+   "h": 88
+  },
+  {
+   "kind": "tap",
+   "action": "page:toggle:countdown",
+   "x": 532,
+   "y": 80,
+   "w": 244,
+   "h": 88
+  },
+  {
+   "kind": "tap",
+   "action": "page:toggle:photo",
+   "x": 24,
+   "y": 178,
+   "w": 244,
+   "h": 88
+  },
+  {
+   "kind": "tap",
+   "action": "page:toggle:note",
+   "x": 278,
+   "y": 178,
+   "w": 244,
+   "h": 88
+  },
+  {
+   "kind": "tap",
+   "action": "page:toggle:reader",
+   "x": 532,
+   "y": 178,
+   "w": 244,
+   "h": 88
+  },
+  {
+   "kind": "tap",
+   "action": "chime:toggle",
+   "x": 24,
+   "y": 334,
+   "w": 250,
+   "h": 72
+  },
+  {
+   "kind": "tap",
+   "action": "sleep:15",
+   "x": 296,
+   "y": 334,
+   "w": 90,
+   "h": 72
+  },
+  {
+   "kind": "tap",
+   "action": "sleep:30",
+   "x": 394,
+   "y": 334,
+   "w": 90,
+   "h": 72
+  },
+  {
+   "kind": "tap",
+   "action": "sleep:60",
+   "x": 491,
+   "y": 334,
+   "w": 90,
+   "h": 72
+  },
+  {
+   "kind": "tap",
+   "action": "sleep:120",
+   "x": 589,
+   "y": 334,
+   "w": 90,
+   "h": 72
+  },
+  {
+   "kind": "tap",
+   "action": "sleep:240",
+   "x": 686,
+   "y": 334,
+   "w": 90,
+   "h": 72
+  }
+ ],
+ "countdowns": [
+  {
+   "kind": "tap",
+   "action": "back",
+   "x": 0,
+   "y": 0,
+   "w": 300,
+   "h": 56
+  },
+  {
+   "kind": "tap",
+   "action": "cd:new",
+   "x": 285,
+   "y": 50,
+   "w": 79,
+   "h": 44
+  },
+  {
+   "kind": "tap",
+   "action": "cd:c1:select",
+   "x": 24,
+   "y": 102,
+   "w": 340,
+   "h": 62
+  },
+  {
+   "kind": "tap",
+   "action": "cd:c2:select",
+   "x": 24,
+   "y": 164,
+   "w": 340,
+   "h": 62
+  },
+  {
+   "kind": "tap",
+   "action": "cd:c3:select",
+   "x": 24,
+   "y": 226,
+   "w": 340,
+   "h": 62
+  },
+  {
+   "kind": "tap",
+   "action": "cd:c3:title",
+   "x": 406,
+   "y": 50,
+   "w": 370,
+   "h": 44
+  },
+  {
+   "kind": "tap",
+   "action": "cd:c3:-1d",
+   "x": 406,
+   "y": 207,
+   "w": 96,
+   "h": 52
+  },
+  {
+   "kind": "tap",
+   "action": "cd:c3:+1d",
+   "x": 680,
+   "y": 207,
+   "w": 96,
+   "h": 52
+  },
+  {
+   "kind": "tap",
+   "action": "cd:c3:-1w",
+   "x": 406,
+   "y": 267,
+   "w": 96,
+   "h": 52
+  },
+  {
+   "kind": "tap",
+   "action": "cd:c3:+1w",
+   "x": 680,
+   "y": 267,
+   "w": 96,
+   "h": 52
+  },
+  {
+   "kind": "tap",
+   "action": "cd:c3:-1m",
+   "x": 406,
+   "y": 327,
+   "w": 96,
+   "h": 52
+  },
+  {
+   "kind": "tap",
+   "action": "cd:c3:+1m",
+   "x": 680,
+   "y": 327,
+   "w": 96,
+   "h": 52
+  },
+  {
+   "kind": "hold",
+   "action": "cd:c3:delete",
+   "x": 406,
+   "y": 406,
+   "w": 370,
+   "h": 52
+  }
+ ],
+ "qr_phone": [
+  {
+   "kind": "tap",
+   "action": "back",
+   "x": 0,
+   "y": 0,
+   "w": 300,
+   "h": 56
+  },
+  {
+   "kind": "tap",
+   "action": "open:qr_photo",
+   "x": 458,
+   "y": 302,
+   "w": 318,
+   "h": 52
+  },
+  {
+   "kind": "tap",
+   "action": "open:qr_note",
+   "x": 458,
+   "y": 354,
+   "w": 318,
+   "h": 52
+  },
+  {
+   "kind": "tap",
+   "action": "open:qr_book",
+   "x": 458,
+   "y": 406,
+   "w": 318,
+   "h": 52
+  }
+ ],
+ "qr_nourl": [
+  {
+   "kind": "tap",
+   "action": "back",
+   "x": 0,
+   "y": 0,
+   "w": 300,
+   "h": 56
+  },
+  {
+   "kind": "tap",
+   "action": "open:qr_photo",
+   "x": 458,
+   "y": 302,
+   "w": 318,
+   "h": 52
+  },
+  {
+   "kind": "tap",
+   "action": "open:qr_note",
+   "x": 458,
+   "y": 354,
+   "w": 318,
+   "h": 52
+  },
+  {
+   "kind": "tap",
+   "action": "open:qr_book",
+   "x": 458,
+   "y": 406,
+   "w": 318,
+   "h": 52
+  }
+ ],
+ "keyboard": [
+  {
+   "kind": "tap",
+   "action": "key:show",
+   "x": 610,
+   "y": 76,
+   "w": 73,
+   "h": 46
+  },
+  {
+   "kind": "tap",
+   "action": "key:cancel",
+   "x": 693,
+   "y": 76,
+   "w": 83,
+   "h": 46
+  },
+  {
+   "kind": "tap",
+   "action": "key:q",
+   "x": 12,
+   "y": 144,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:w",
+   "x": 90,
+   "y": 144,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:e",
+   "x": 168,
+   "y": 144,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:r",
+   "x": 247,
+   "y": 144,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:t",
+   "x": 325,
+   "y": 144,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:y",
+   "x": 403,
+   "y": 144,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:u",
+   "x": 481,
+   "y": 144,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:i",
+   "x": 559,
+   "y": 144,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:o",
+   "x": 638,
+   "y": 144,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:p",
+   "x": 716,
+   "y": 144,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:a",
+   "x": 51,
+   "y": 226,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:s",
+   "x": 129,
+   "y": 226,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:d",
+   "x": 207,
+   "y": 226,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:f",
+   "x": 286,
+   "y": 226,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:g",
+   "x": 364,
+   "y": 226,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:h",
+   "x": 442,
+   "y": 226,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:j",
+   "x": 520,
+   "y": 226,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:k",
+   "x": 598,
+   "y": 226,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:l",
+   "x": 677,
+   "y": 226,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:shift",
+   "x": 12,
+   "y": 308,
+   "w": 111,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:z",
+   "x": 129,
+   "y": 308,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:x",
+   "x": 207,
+   "y": 308,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:c",
+   "x": 286,
+   "y": 308,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:v",
+   "x": 364,
+   "y": 308,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:b",
+   "x": 442,
+   "y": 308,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:n",
+   "x": 520,
+   "y": 308,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:m",
+   "x": 598,
+   "y": 308,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:back",
+   "x": 677,
+   "y": 308,
+   "w": 111,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:123",
+   "x": 12,
+   "y": 390,
+   "w": 111,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:@",
+   "x": 129,
+   "y": 390,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:space",
+   "x": 207,
+   "y": 390,
+   "w": 307,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:.",
+   "x": 520,
+   "y": 390,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:ok",
+   "x": 598,
+   "y": 390,
+   "w": 190,
+   "h": 76
+  }
+ ],
+ "keyboard_123": [
+  {
+   "kind": "tap",
+   "action": "key:show",
+   "x": 610,
+   "y": 76,
+   "w": 73,
+   "h": 46
+  },
+  {
+   "kind": "tap",
+   "action": "key:cancel",
+   "x": 693,
+   "y": 76,
+   "w": 83,
+   "h": 46
+  },
+  {
+   "kind": "tap",
+   "action": "key:1",
+   "x": 12,
+   "y": 144,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:2",
+   "x": 90,
+   "y": 144,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:3",
+   "x": 168,
+   "y": 144,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:4",
+   "x": 247,
+   "y": 144,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:5",
+   "x": 325,
+   "y": 144,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:6",
+   "x": 403,
+   "y": 144,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:7",
+   "x": 481,
+   "y": 144,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:8",
+   "x": 559,
+   "y": 144,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:9",
+   "x": 638,
+   "y": 144,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:0",
+   "x": 716,
+   "y": 144,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:-",
+   "x": 12,
+   "y": 226,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:/",
+   "x": 90,
+   "y": 226,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key::",
+   "x": 168,
+   "y": 226,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:;",
+   "x": 247,
+   "y": 226,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:(",
+   "x": 325,
+   "y": 226,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:)",
+   "x": 403,
+   "y": 226,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:$",
+   "x": 481,
+   "y": 226,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:&",
+   "x": 559,
+   "y": 226,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:@",
+   "x": 638,
+   "y": 226,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:\"",
+   "x": 716,
+   "y": 226,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:sym",
+   "x": 12,
+   "y": 308,
+   "w": 111,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:.",
+   "x": 129,
+   "y": 308,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:,",
+   "x": 207,
+   "y": 308,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:?",
+   "x": 286,
+   "y": 308,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:!",
+   "x": 364,
+   "y": 308,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:'",
+   "x": 442,
+   "y": 308,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:*",
+   "x": 520,
+   "y": 308,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:+",
+   "x": 598,
+   "y": 308,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:back",
+   "x": 677,
+   "y": 308,
+   "w": 111,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:abc",
+   "x": 12,
+   "y": 390,
+   "w": 111,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:@",
+   "x": 129,
+   "y": 390,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:space",
+   "x": 207,
+   "y": 390,
+   "w": 307,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:.",
+   "x": 520,
+   "y": 390,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:ok",
+   "x": 598,
+   "y": 390,
+   "w": 190,
+   "h": 76
+  }
+ ],
+ "keyboard_note": [
+  {
+   "kind": "tap",
+   "action": "key:cancel",
+   "x": 693,
+   "y": 76,
+   "w": 83,
+   "h": 46
+  },
+  {
+   "kind": "tap",
+   "action": "key:q",
+   "x": 12,
+   "y": 144,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:w",
+   "x": 90,
+   "y": 144,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:e",
+   "x": 168,
+   "y": 144,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:r",
+   "x": 247,
+   "y": 144,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:t",
+   "x": 325,
+   "y": 144,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:y",
+   "x": 403,
+   "y": 144,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:u",
+   "x": 481,
+   "y": 144,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:i",
+   "x": 559,
+   "y": 144,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:o",
+   "x": 638,
+   "y": 144,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:p",
+   "x": 716,
+   "y": 144,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:a",
+   "x": 51,
+   "y": 226,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:s",
+   "x": 129,
+   "y": 226,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:d",
+   "x": 207,
+   "y": 226,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:f",
+   "x": 286,
+   "y": 226,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:g",
+   "x": 364,
+   "y": 226,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:h",
+   "x": 442,
+   "y": 226,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:j",
+   "x": 520,
+   "y": 226,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:k",
+   "x": 598,
+   "y": 226,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:l",
+   "x": 677,
+   "y": 226,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:shift",
+   "x": 12,
+   "y": 308,
+   "w": 111,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:z",
+   "x": 129,
+   "y": 308,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:x",
+   "x": 207,
+   "y": 308,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:c",
+   "x": 286,
+   "y": 308,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:v",
+   "x": 364,
+   "y": 308,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:b",
+   "x": 442,
+   "y": 308,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:n",
+   "x": 520,
+   "y": 308,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:m",
+   "x": 598,
+   "y": 308,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:back",
+   "x": 677,
+   "y": 308,
+   "w": 111,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:123",
+   "x": 12,
+   "y": 390,
+   "w": 111,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:,",
+   "x": 129,
+   "y": 390,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:space",
+   "x": 207,
+   "y": 390,
+   "w": 307,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:.",
+   "x": 520,
+   "y": 390,
+   "w": 72,
+   "h": 76
+  },
+  {
+   "kind": "tap",
+   "action": "key:ok",
+   "x": 598,
+   "y": 390,
+   "w": 190,
+   "h": 76
+  }
+ ],
+ "qr_photo": [
+  {
+   "kind": "tap",
+   "action": "back",
+   "x": 0,
+   "y": 0,
+   "w": 300,
+   "h": 56
+  },
+  {
+   "kind": "tap",
+   "action": "open:qr_phone",
+   "x": 458,
+   "y": 250,
+   "w": 318,
+   "h": 52
+  },
+  {
+   "kind": "tap",
+   "action": "open:qr_note",
+   "x": 458,
+   "y": 354,
+   "w": 318,
+   "h": 52
+  },
+  {
+   "kind": "tap",
+   "action": "open:qr_book",
+   "x": 458,
+   "y": 406,
+   "w": 318,
+   "h": 52
+  }
+ ],
+ "qr_note": [
+  {
+   "kind": "tap",
+   "action": "back",
+   "x": 0,
+   "y": 0,
+   "w": 300,
+   "h": 56
+  },
+  {
+   "kind": "tap",
+   "action": "open:qr_phone",
+   "x": 458,
+   "y": 250,
+   "w": 318,
+   "h": 52
+  },
+  {
+   "kind": "tap",
+   "action": "open:qr_photo",
+   "x": 458,
+   "y": 302,
+   "w": 318,
+   "h": 52
+  },
+  {
+   "kind": "tap",
+   "action": "open:qr_book",
+   "x": 458,
+   "y": 406,
+   "w": 318,
+   "h": 52
+  }
+ ],
+ "qr_book": [
+  {
+   "kind": "tap",
+   "action": "back",
+   "x": 0,
+   "y": 0,
+   "w": 300,
+   "h": 56
+  },
+  {
+   "kind": "tap",
+   "action": "open:qr_phone",
+   "x": 458,
+   "y": 250,
+   "w": 318,
+   "h": 52
+  },
+  {
+   "kind": "tap",
+   "action": "open:qr_photo",
+   "x": 458,
+   "y": 302,
+   "w": 318,
+   "h": 52
+  },
+  {
+   "kind": "tap",
+   "action": "open:qr_note",
+   "x": 458,
+   "y": 354,
+   "w": 318,
+   "h": 52
+  }
  ]
 }

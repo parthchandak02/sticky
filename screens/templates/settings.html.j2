@@ -1,0 +1,59 @@
+{% extends "_layout.html.j2" %}
+{% import "_settings.j2" as ui %}
+{% block style %}
+{{ ui.style(back=False) }}
+.left { position:absolute; left:var(--m); top:52px; width:350px; bottom:22px; display:flex; flex-direction:column; }
+.net { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin-top:2px; }
+.net .name { font-family:"News",serif; font-size:46px; font-weight:600; line-height:1; letter-spacing:-0.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.net .name.off { font-style:italic; font-weight:400; }
+.net .sig { margin-bottom:7px; flex:none; }
+.line { font-size:15px; font-weight:600; margin-top:6px; white-space:nowrap; }
+.line b { font-weight:700; }
+.left .facts { margin-top:12px; }
+.acts { margin-top:auto; display:flex; gap:10px; align-items:flex-end; }
+.acts .btn { flex:1; padding:0 12px; }
+
+.split { position:absolute; left:396px; top:58px; bottom:22px; width:2px; background:var(--ink); }
+
+.menu { position:absolute; left:418px; right:var(--m); top:46px; }
+.menu .row { height:64px; display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--pencil); }
+.menu .row:last-child { border-bottom:none; }
+.menu .label { font-family:"News",serif; font-size:26px; font-weight:600; line-height:1; }
+.menu .sub { margin-left:auto; font-size:15px; font-weight:600; color:var(--graphite); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:170px; text-align:right; }
+{% endblock %}
+{% block body %}
+{% set s = d.status %}
+<section class="left">
+  <div class="kick">{{ 'Connected to' if s.ssid else 'Not connected' }}</div>
+  <div class="net">
+    <div class="name {{ '' if s.ssid else 'off' }}">{{ s.ssid or 'No network' }}</div>
+    {% if s.ssid %}{{ ui.bars(s.bars, 26) }}{% endif %}
+  </div>
+  <div class="line">{% if s.rssi is not none %}<b>{{ s.rssi }} dBm</b>{% endif %}{% if s.via %} · via {{ s.via }}{% endif %}{% if s.ip %} · {{ s.ip }}{% endif %}{% if not s.seen %}Waiting for the Sticky to check in{% endif %}</div>
+  <div class="facts">
+    <div class="k">Home</div>
+    <div class="v">{% if s.lan_ms %}{{ s.lan_ms }}{% if s.tested %}<small>tested {{ s.tested }}</small>{% endif %}{% else %}<small>{{ 'not reached' if s.tested else 'not tested yet' }}</small>{% endif %}</div>
+    <div class="k">Public</div>
+    <div class="v">{% if s.public_ms %}{{ s.public_ms }}{% else %}<small>{{ 'not reached' if s.tested else 'not tested yet' }}</small>{% endif %}</div>
+    <div class="k">Firmware</div>
+    <div class="v">{{ s.fw or '?' }}</div>
+    <div class="k">Update</div>
+    <div class="v">{{ (s.ota or 'not checked')|capitalize }}{% if s.ota_ago %}<small>{{ s.ota_ago }}</small>{% endif %}</div>
+    <div class="k">Power</div>
+    <div class="v">{{ s.battery ~ '%' if s.battery is not none else '?' }}<small>{{ 'on USB' if s.usb else 'on battery' }}{{ ', charging' if s.charging and s.usb }}</small></div>
+    <div class="k">Woke</div>
+    <div class="v">{{ s.wake or '?' }}{% if s.uptime %}<small>up {{ s.uptime }}</small>{% endif %}</div>
+  </div>
+  <div class="acts">
+    <div class="btn line" data-tap="do:wifi_test">Test Wi-Fi</div>
+    <div class="btn dark" data-hold="do:ota"><span class="hold-dot"></span>Hold to update</div>
+  </div>
+</section>
+<div class="split"></div>
+<nav class="menu">
+  {% for m in d.menu %}
+  <div class="row" data-tap="{{ m.tap }}"><div class="label">{{ m.label }}</div><div class="sub">{{ m.sub }}</div>{{ ui.chevron() }}</div>
+  {% endfor %}
+</nav>
+{{ ui.toast(toast) }}
+{% endblock %}

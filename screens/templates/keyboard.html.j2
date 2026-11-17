@@ -1,0 +1,65 @@
+{% extends "_layout.html.j2" %}
+{% import "_settings.j2" as ui %}
+{% set title = d.kb.title %}
+{% block style %}
+{{ ui.style(back=False) }}
+.field { position:absolute; left:var(--m); right:var(--m); top:48px; height:84px; display:flex; align-items:flex-end; gap:10px; border-bottom:2px solid var(--ink); padding-bottom:8px; }
+.field .txt { flex:1; min-width:0; }
+.field .lab { font-family:"News",serif; font-style:italic; font-size:19px; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.field .lab.err { font-family:"Sans"; font-style:normal; font-weight:700; font-size:16px; }
+.field .val { font-family:"News",serif; font-size:36px; font-weight:500; line-height:1.15; white-space:nowrap; overflow:hidden; display:flex; align-items:center; }
+.field .val.pw { font-family:"Code"; font-size:30px; }
+.field .val.masked { letter-spacing:0.08em; }
+.field .val.long { font-size:22px; line-height:1.2; white-space:normal; display:block; max-height:54px; overflow:hidden; }
+.caret { display:inline-block; width:3px; height:34px; background:var(--ink); margin-left:2px; vertical-align:-6px; }
+.field .val.long .caret { height:22px; vertical-align:-4px; }
+.field .btn { height:46px; padding:0 14px; font-size:15px; flex:none; }
+.field .count { font-size:15px; font-weight:600; color:var(--graphite); padding-bottom:12px; flex:none; }
+
+.keys { position:absolute; left:12px; right:12px; top:144px; display:grid; grid-template-columns:repeat(20, 1fr); grid-auto-rows:76px; gap:6px; }
+.k { border:2px solid var(--ink); border-radius:4px; display:grid; place-items:center; font-size:26px; font-weight:600; line-height:1; }
+.k.fn { font-size:17px; font-weight:700; background:var(--paper); }
+.k.on { background:var(--ink); color:var(--paper); }
+.k.ok { background:var(--ink); color:var(--paper); font-size:20px; }
+.k.sp { font-size:16px; font-weight:600; color:var(--graphite); }
+{% endblock %}
+{% block body %}
+{% set kb = d.kb %}
+{% set up = kb.shift %}
+{% if kb.layer == '123' %}
+  {% set rows = ['1234567890'|list, '-/:;()$&@"'|list, '.,?!\'*+'|list] %}
+{% elif kb.layer == 'sym' %}
+  {% set rows = ['[]{}#%^*+='|list, '_\\|~<>`\'"='|list, '.,?!:;\''|list] %}
+{% else %}
+  {% set rows = ['qwertyuiop'|list, 'asdfghjkl'|list, 'zxcvbnm'|list] %}
+{% endif %}
+<div class="field">
+  <div class="txt">
+    {% if kb.error %}<div class="lab err">{{ kb.error }}</div>{% else %}<div class="lab">{{ kb.label }}</div>{% endif %}
+    <div class="val {{ 'pw' if kb.masked }} {{ 'masked' if kb.masked and not kb.showing }} {{ 'long' if kb.long }}">{{ kb.display }}<span class="caret"></span></div>
+  </div>
+  {% if kb.count > kb.max * 0.6 %}<div class="count">{{ kb.count }}/{{ kb.max }}</div>{% endif %}
+  {% if kb.masked %}<div class="btn line" data-tap="key:show">{{ 'Hide' if kb.showing else 'Show' }}</div>{% endif %}
+  <div class="btn line" data-tap="key:cancel">Cancel</div>
+</div>
+<div class="keys">
+  {% for c in rows[0] %}<div class="k" style="grid-column:span 2" data-tap="key:{{ c }}">{{ c.upper() if up and kb.layer == 'abc' else c }}</div>{% endfor %}
+  {% for c in rows[1] %}<div class="k" style="grid-column:{{ (loop.index0 * 2 + (2 if rows[1]|length == 9 else 1)) }} / span 2" data-tap="key:{{ c }}">{{ c.upper() if up and kb.layer == 'abc' else c }}</div>{% endfor %}
+  {% if kb.layer == 'abc' %}
+  <div class="k fn {{ 'on' if up }}" style="grid-column:1 / span 3" data-tap="key:shift">
+    <svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 3L3 13h5v8h8v-8h5z" fill="{{ '#fff' if up else 'none' }}" stroke="{{ '#fff' if up else '#000' }}" stroke-width="2.4" stroke-linejoin="round"/></svg>
+  </div>
+  {% else %}
+  <div class="k fn" style="grid-column:1 / span 3" data-tap="key:{{ 'sym' if kb.layer == '123' else '123' }}">{{ '#+=' if kb.layer == '123' else '123' }}</div>
+  {% endif %}
+  {% for c in rows[2] %}<div class="k" style="grid-column:span 2" data-tap="key:{{ c }}">{{ c.upper() if up and kb.layer == 'abc' else c }}</div>{% endfor %}
+  <div class="k fn" style="grid-column:18 / span 3" data-tap="key:back">
+    <svg width="34" height="24" viewBox="0 0 34 24"><path d="M11 2h21v20H11L2 12z" fill="none" stroke="#000" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 7l10 10M26 7L16 17" stroke="#000" stroke-width="2.4"/></svg>
+  </div>
+  <div class="k fn" style="grid-column:1 / span 3" data-tap="key:{{ 'abc' if kb.layer != 'abc' else '123' }}">{{ 'ABC' if kb.layer != 'abc' else '123' }}</div>
+  <div class="k" style="grid-column:span 2" data-tap="key:{{ '@' if kb.masked else ',' }}">{{ '@' if kb.masked else ',' }}</div>
+  <div class="k sp" style="grid-column:span 8" data-tap="key:space">space</div>
+  <div class="k" style="grid-column:span 2" data-tap="key:.">.</div>
+  <div class="k ok" style="grid-column:span 5" data-tap="key:ok">{{ 'Join' if kb.masked else 'Done' }}</div>
+</div>
+{% endblock %}

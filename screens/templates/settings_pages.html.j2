@@ -1,0 +1,64 @@
+{% extends "_layout.html.j2" %}
+{% import "_settings.j2" as ui %}
+{% block style %}
+{{ ui.style() }}
+.sec { position:absolute; left:var(--m); right:var(--m); }
+.sec .head { display:flex; align-items:baseline; justify-content:space-between; padding-bottom:6px; }
+.sec .head span { font-size:15px; font-weight:600; color:var(--graphite); }
+.pages { top:52px; }
+.tiles { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; }
+.tile { height:88px; border:2px solid var(--ink); border-radius:3px; padding:10px 14px; display:flex; flex-direction:column; justify-content:space-between; position:relative; }
+.tile .l { font-family:"News",serif; font-size:28px; font-weight:600; line-height:1; }
+.tile .t { font-size:15px; font-weight:700; }
+.tile.on { background:var(--ink); color:var(--paper); }
+.tile.off .l { font-style:italic; font-weight:400; color:var(--graphite); }
+.tile.off .t { color:var(--graphite); font-weight:600; }
+.tile .pos { position:absolute; right:12px; top:10px; width:30px; height:30px; border-radius:50%; background:var(--paper); color:var(--ink); display:grid; place-items:center; font-family:"News",serif; font-size:19px; font-weight:600; }
+.tile.off .pos { background:none; border:2px solid var(--pencil); }
+
+.lower { top:292px; bottom:22px; display:grid; grid-template-columns:250px 1fr; gap:22px; border-top:2px solid var(--ink); padding-top:10px; }
+.lower .head { padding-bottom:8px; }
+.toggle { height:72px; border:2px solid var(--ink); border-radius:3px; display:flex; align-items:center; gap:14px; padding:0 14px; }
+.switch { width:56px; height:30px; border:2.5px solid var(--ink); border-radius:15px; position:relative; flex:none; }
+.switch i { position:absolute; top:3px; left:3px; width:19px; height:19px; border-radius:50%; background:var(--ink); }
+.switch.on { background:var(--ink); }
+.switch.on i { left:auto; right:3px; background:var(--paper); }
+.toggle .l { font-family:"News",serif; font-size:26px; font-weight:600; line-height:1; }
+.toggle .t { font-size:15px; font-weight:600; color:var(--graphite); margin-top:3px; }
+.steps { display:flex; gap:8px; }
+.step { flex:1; height:72px; border:2px solid var(--ink); border-radius:3px; display:grid; place-items:center; font-family:"News",serif; font-size:28px; font-weight:600; }
+.step.on { background:var(--ink); color:var(--paper); }
+.hint { font-size:15px; font-weight:600; color:var(--graphite); margin-top:10px; }
+{% endblock %}
+{% block body %}
+{{ ui.back() }}
+{% set p = d.pages_cfg %}
+<section class="sec pages">
+  <div class="head"><div class="kick">Pages, in the order you swipe them</div><span>Settings is always last</span></div>
+  <div class="tiles">
+    {% for g in p.pages %}
+    <div class="tile {{ 'on' if g.on else 'off' }}" data-tap="page:toggle:{{ g.name }}">
+      <div class="l">{{ g.label }}</div>
+      <div class="t">{{ 'Shown' if g.on else 'Hidden' }}</div>
+      {% if g.on %}<div class="pos">{{ g.pos }}</div>{% else %}<div class="pos"></div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</section>
+<section class="sec lower">
+  <div>
+    <div class="head"><div class="kick">Sound</div></div>
+    <div class="toggle" data-tap="chime:toggle">
+      <div class="switch {{ 'on' if p.chime }}"><i></i></div>
+      <div><div class="l">Chime</div><div class="t">{{ 'on prompts' if p.chime else 'silent' }}</div></div>
+    </div>
+  </div>
+  <div>
+    <div class="head"><div class="kick">On battery, wake every</div></div>
+    <div class="steps">
+      {% for st in p.steps %}<div class="step {{ 'on' if st.m == p.sleep }}" data-tap="sleep:{{ st.m }}">{{ st.label }}</div>{% endfor %}
+    </div>
+    <div class="hint">Longer saves battery. A button always wakes it.</div>
+  </div>
+</section>
+{% endblock %}
