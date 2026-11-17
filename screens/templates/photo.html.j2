@@ -15,7 +15,7 @@
 {% if d.photo.full %}<img class="ph" src="{{ d.photo.full }}" data-tap="photo:next">{% else %}<div class="empty"><b>No photos yet</b>Send one to Hermes and it lands here.</div>{% endif %}
 <div class="band">
   <div class="place">{{ d.photo.caption }}</div>
-  <div class="from">{{ d.photo.byline }}{{ ", heart sent" if hearted or d.photo.hearted }}</div>
+  <div class="from">{% set sent = hearted or d.photo.hearted %}{{ d.photo.byline }}{% if sent %}{{ ", heart sent" if d.photo.byline else "Heart sent" }}{% endif %}</div>
   <div class="heart {{ 'sent' if hearted }}" data-tap="heart">
     <svg width="34" height="31" viewBox="0 0 30 28"><path d="M15 26S2 18 2 9a6.5 6.5 0 0 1 13-1 6.5 6.5 0 0 1 13 1c0 9-13 17-13 17z" fill="{{ '#000' if hearted or d.photo.hearted else 'none' }}" stroke="#000" stroke-width="2.6" stroke-linejoin="round"/></svg>
   </div>
