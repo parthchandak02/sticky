@@ -1,7 +1,9 @@
 #include "console.h"
 
 #include <Arduino.h>
+#include <WiFi.h>
 
+#include "net.h"
 #include "settings.h"
 
 namespace console {
@@ -35,10 +37,12 @@ void run(const std::string& cmd) {
   if (a.empty()) return;
   const std::string& c = a[0];
   if (c == "help") {
-    reply("status | wifi list | wifi add <ssid> <password> | wifi rm <ssid> | server <url> | token <token>");
-    reply("chime on|off | show <frame> | ota | reboot");
+    reply("status | wakelog | wifi list | wifi add <ssid> <password> | wifi forget <ssid> | wifi scan | wifi test");
+    reply("server <url> | server2 <url>|none | token <token> | chime on|off | show <frame> | ota | portal | reboot");
   } else if (c == "status") {
     reply(hooks.status ? hooks.status() : "?");
+  } else if (c == "wakelog") {
+    reply(hooks.wakelog ? hooks.wakelog() : "?");
   } else if (c == "wifi" && a.size() >= 2 && a[1] == "list") {
     for (const auto& n : settings.wifi) reply("  " + n.ssid);
     if (settings.wifi.empty()) reply("  (none)");
@@ -46,14 +50,50 @@ void run(const std::string& cmd) {
     settings.addWifi(a[2], a.size() >= 4 ? a[3] : "");
     settings.save();
     reply("saved " + a[2]);
-  } else if (c == "wifi" && a.size() >= 3 && a[1] == "rm") {
-    reply(settings.removeWifi(a[2]) ? "removed" : "not found");
+  } else if (c == "wifi" && a.size() >= 3 && (a[1] == "forget" || a[1] == "rm")) {
+    // The name may contain spaces: take everything after the verb.
+    const std::string name = split(cmd, 3).back();
+    reply(settings.removeWifi(name) ? "forgot " + name : "not found");
     settings.save();
+  } else if (c == "wifi" && a.size() >= 2 && a[1] == "scan") {
+    reply("scanning...");
+    for (const auto& n : net::scan()) {
+      reply("  " + std::to_string(n.rssi) + " dBm  " + (n.secure ? "" : "(open) ") + n.ssid +
+            (settings.hasWifi(n.ssid) ? "  [saved]" : ""));
+    }
+  } else if (c == "wifi" && a.size() >= 2 && a[1] == "test") {
+    WiFi.disconnect(false, false);
+    const uint32_t t0 = millis();
+    const bool ok = net::connect();
+    reply(ok ? "joined " + std::string(WiFi.SSID().c_str()) + " in " + std::to_string(millis() - t0) + " ms, " +
+                   std::to_string(WiFi.RSSI()) + " dBm, " + WiFi.localIP().toString().c_str()
+             : "could not join any saved network");
+    if (ok) {
+      reply("  lan    " + settings.server + ": " + std::to_string(net::ping(settings.server)) + " ms");
+      if (!settings.server2.empty())
+        reply("  public " + settings.server2 + ": " + std::to_string(net::ping(settings.server2)) + " ms");
+    }
   } else if (c == "server" && a.size() >= 2) {
-    settings.server = a[1];
-    while (!settings.server.empty() && settings.server.back() == '/') settings.server.pop_back();
-    settings.save();
-    reply("server " + settings.server);
+    const std::string u = Settings::cleanUrl(a[1]);
+    if (u.empty()) {
+      reply("need an http:// or https:// URL");
+    } else {
+      settings.server = u;
+      settings.save();
+      reply("server " + settings.server);
+    }
+  } else if (c == "server2" && a.size() >= 2) {
+    const std::string u = a[1] == "none" ? "" : Settings::cleanUrl(a[1]);
+    if (a[1] != "none" && u.empty()) {
+      reply("need an https:// URL, or none");
+    } else {
+      settings.server2 = u;
+      settings.save();
+      reply("server2 " + (u.empty() ? std::string("(none)") : u));
+    }
+  } else if (c == "portal") {
+    reply("opening the setup hotspot (any key closes it)");
+    if (hooks.portal) hooks.portal();
   } else if (c == "token" && a.size() >= 2) {
     settings.token = a[1];
     settings.save();

@@ -24,6 +24,16 @@ void tapMark(const Frame& f, int x, int y);
 // A full-screen status message from the device itself (no Wi-Fi, no server, updating).
 void message(const char* title, const char* detail = nullptr);
 
+// A small boxed line at the bottom, partial refresh: "Scanning..." while a slow command runs.
+// The next frame from the server covers it.
+void toast(const char* text);
+
+// The setup hotspot screen: two QR codes (join the network, open the page), the password in big digits
+// and a hint. status: one line under the title (what is happening). Full refresh.
+void portal(const char* ssid, const char* pass, const char* joinQr, const char* pageQr, const char* status);
+// Change just the status line of the portal screen (partial refresh).
+void portalStatus(const char* status);
+
 void sleep();  // panel deep sleep; begin() again after wake
 
 }  // namespace display

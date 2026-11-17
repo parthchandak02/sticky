@@ -21,6 +21,8 @@ class GestureReader {
   Gesture update(bool touching, int x, int y, uint32_t now);
   void armHold(bool armed) { holdArmed_ = armed; }
   bool active() const { return down_; }
+  uint32_t since() const { return t0_; }  // when the finger went down
+  void reset() { down_ = moved_ = holdArmed_ = holdDone_ = false; }
 
  private:
   bool down_ = false, moved_ = false, holdArmed_ = false, holdDone_ = false;

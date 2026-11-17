@@ -1,9 +1,7 @@
 #include "ota.h"
 
 #include <ArduinoJson.h>
-#include <HTTPClient.h>
 #include <Preferences.h>
-#include <WiFi.h>
 #include <esp32-hal-log.h>
 #include <esp_ota_ops.h>
 #include <mbedtls/sha256.h>
@@ -115,7 +113,8 @@ void markGood() {
   p.end();
 }
 
-std::string checkAndInstall(const std::string& manifestPath) {
+std::string checkAndInstall(const std::string& manifestPath,
+                            const std::function<void(const std::string& version)>& beforeRestart) {
   net::Response m = net::get(manifestPath, "", 10000);
   if (m.status == 404) {
     net::freeBody(m);
@@ -141,47 +140,34 @@ std::string checkAndInstall(const std::string& manifestPath) {
   if (!target || size > target->size) return "no room";
   ESP_LOGI(TAG, "installing %s (%u bytes) into %s", version.c_str(), static_cast<unsigned>(size), target->label);
 
-  WiFiClient client;
-  HTTPClient http;
-  http.setTimeout(20000);
-  if (!http.begin(client, (settings.server + "/firmware/" + file).c_str())) return "bad url";
-  http.addHeader("X-Sticky-Token", settings.token.c_str());
-  if (http.GET() != 200) {
-    http.end();
-    return "download failed";
-  }
   esp_ota_handle_t h;
-  if (esp_ota_begin(target, size, &h) != ESP_OK) {
-    http.end();
-    return "ota begin failed";
-  }
+  if (esp_ota_begin(target, size, &h) != ESP_OK) return "ota begin failed";
   mbedtls_sha256_context ctx;
   mbedtls_sha256_init(&ctx);
   mbedtls_sha256_starts(&ctx, 0);
   TagScanner tag;
-  static uint8_t buf[4096];
-  WiFiClient* s = http.getStreamPtr();
   size_t got = 0;
-  uint32_t lastData = millis();
   bool ok = true;
-  while (got < size && millis() - lastData < 20000) {
-    const size_t avail = s->available();
-    if (!avail) {
-      if (!http.connected()) break;
-      delay(2);
-      continue;
+  // Same server (LAN or public) and the same fallback as every other request.
+  const int status = net::getStream("/firmware/" + file, 20000, [&](const uint8_t* buf, size_t n) {
+    if (got + n > size) {
+      ok = false;  // longer than the manifest says: not the file we were promised
+      return false;
     }
-    const size_t n = s->readBytes(buf, min(avail, sizeof(buf)));
-    lastData = millis();
     mbedtls_sha256_update(&ctx, buf, n);
     tag.feed(buf, n);
     if (esp_ota_write(h, buf, n) != ESP_OK) {
       ok = false;
-      break;
+      return false;
     }
     got += n;
+    return true;
+  });
+  if (status != 200 && got == 0 && ok) {
+    esp_ota_abort(h);
+    mbedtls_sha256_free(&ctx);
+    return "download failed " + std::to_string(status);
   }
-  http.end();
   uint8_t digest[32];
   mbedtls_sha256_finish(&ctx, digest);
   mbedtls_sha256_free(&ctx);
@@ -195,8 +181,10 @@ std::string checkAndInstall(const std::string& manifestPath) {
   else if (tag.mismatch || !tag.found) why = "not a Sticky build";
   if (!why.empty()) {
     esp_ota_abort(h);
-    settings.failedFw = version;
-    settings.save();
+    if (why != "short download") {  // a dropped connection says nothing about the build: try it again later
+      settings.failedFw = version;
+      settings.save();
+    }
     return why;
   }
   if (esp_ota_end(h) != ESP_OK) {  // validates the image structure and its own checksum
@@ -213,6 +201,7 @@ std::string checkAndInstall(const std::string& manifestPath) {
   p.end();
   if (esp_ota_set_boot_partition(target) != ESP_OK) return "set boot failed";
   ESP_LOGI(TAG, "installed %s, restarting", version.c_str());
+  if (beforeRestart) beforeRestart(version);
   delay(300);
   esp_restart();
   return "restarting";

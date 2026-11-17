@@ -50,6 +50,17 @@ and protocol, and they arrive over the air too.
 Every request carries `X-Sticky-Token`, `X-Sticky-Fw`, `X-Sticky-Battery`, and the room
 temperature and humidity, so the server can show them.
 
+Added for Settings (contract: `docs/design/settings.md`):
+
+| Device does | How |
+|---|---|
+| Two server URLs | `server` (LAN, http) and `server2` (public, https, ESP-IDF certificate bundle). Last good one first, then the other; the winner is kept in RTC and NVS. Learned from the deck's `"servers": [lan, public]` |
+| Commands | `do` list in `/api/action` and `/screen/deck`: `ota`, `wifi_test`, `wifi_scan`, `wifi_add`, `wifi_forget`, `portal`, `set`, `reboot`; each posts `POST /api/device/report`, then the frame is shown again |
+| More telemetry | `X-Sticky-Ssid`, `-Ip`, `-Wifi-Saved`, `-Ota`, `-Ota-Age`, `-Wake`, `-Usb`, `-Via`, `-Uptime` on every request |
+| Wake log | last 16 wakes in RTC memory (survives sleep, crashes and resets): why it woke, what it reached, time awake, sleep asked, battery. Sent once as `{"cmd":"wakelog","entries":[...]}` after a reset or after any wake that missed the server; `wakelog` on the console |
+| Setup hotspot | `Sticky-XXXX`, random 8-digit password, two QR codes and the password on the panel, captive page at `http://192.168.4.1/`; leaves after a save, 10 idle minutes or any key |
+| Keys | hold Down 1 s: `settings`. On `reader`: swipe up/down and Up/Down post `page:next` / `page:prev` |
+
 Frames are cached by ETag, so an unchanged screen costs one small request and no refresh.
 
 ## Flexibility: what the server can change without new firmware
@@ -62,8 +73,9 @@ Frames are cached by ETag, so an unchanged screen costs one small request and no
 - Swipe and button targets per frame.
 - Orientation per frame (portrait reader).
 
-Device-side settings live in NVS and can be set over USB serial (`wifi add`, `server`, `token`,
-`chime off`) or pushed from the server.
+Device-side settings live in NVS and can be set over USB serial (`wifi add|forget|scan|test|list`,
+`server`, `server2`, `token`, `chime off`, `portal`, `wakelog`, `status`) or pushed from the server
+(`set`, `wifi_add`, `wifi_forget`, the deck's `servers`).
 
 ## Interaction model
 
@@ -98,6 +110,22 @@ mark at once, then the next frame arrives.
 - Holding Up while powering on stays on the last good build and skips updates (recovery).
 - Before the first flash, the whole 32 MB flash is backed up, so CrossMux can be restored exactly.
 - Only the first install uses USB. Everything after it is over the air.
+
+## Status (2026-11-17)
+
+Settings build (not yet on the device): commands, report, telemetry, two server URLs with HTTPS,
+setup hotspot, Down-hold for Settings, reader paging, wake log. Sleep hardening after the device went
+10 hours without a check-in on a 30-minute timer:
+
+- The power latch (GPIO45/46) is set before its hold is released, then held high while awake too, so
+  it also survives `esp_restart()` (OTA, rollback, a crash or the watchdog).
+- Nothing can keep it awake and silent: a 90 s task watchdog; a touch that never lifts is dropped
+  after 20 s (it used to block both polling and sleep); the wait for keys before sleep gives up after
+  2 s and leaves a still-pressed key out of the wake mask (it used to wait forever).
+- The timer is always armed, clamped to 20 s .. 3 h. A wake that misses the server sleeps at once and
+  retries after 1, 2, 4 ... minutes, never longer than the normal interval. A timer wake that redraws
+  stays up 8 s, not 60. Update checks every 6 hours by the RTC clock, not on every wake.
+- To verify on the device: `wakelog` on the console, or the server's last `wakelog` report.
 
 ## Status (2026-11-15)
 
