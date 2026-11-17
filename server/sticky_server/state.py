@@ -32,7 +32,7 @@ class State:
         self._lock = threading.Lock()
         self._decided = threading.Condition(self._lock)
         self.data: dict[str, Any] = {"sessions": {}, "limits": {}, "usage_pushes": {}, "devices": {},
-                                     "permissions": {}, "fridge": {}}
+                                     "permissions": {}, "fridge": {}, "commands": [], "reports": {}}
         if path.is_file():
             try:
                 self.data.update(json.loads(path.read_text()))
@@ -238,3 +238,28 @@ class State:
             if t:
                 self._save()
             return t["text"] if t and time.time() - t["at"] < 120 else None
+
+    # ---- commands for the device, and what it reports back -------------------------
+    def queue_command(self, cmd: dict[str, Any]) -> None:
+        """Queue a device command (see docs/design/settings.md). Same cmd twice is kept once."""
+        with self._lock:
+            q = self.data.setdefault("commands", [])
+            if cmd not in q:
+                q.append(cmd)
+            self._save()
+
+    def take_commands(self) -> list[dict[str, Any]]:
+        with self._lock:
+            q, self.data["commands"] = self.data.get("commands", []), []
+            if q:
+                self._save()
+            return q
+
+    def device_report(self, cmd: str, payload: dict[str, Any], now: float | None = None) -> None:
+        with self._lock:
+            self.data.setdefault("reports", {})[cmd] = {**payload, "at": now or time.time()}
+            self._save()
+
+    def reports(self) -> dict[str, Any]:
+        with self._lock:
+            return json.loads(json.dumps(self.data.get("reports", {})))

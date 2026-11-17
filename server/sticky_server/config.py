@@ -55,6 +55,8 @@ class Settings:
     calendar_ics: str
     deck: tuple
     approve_wait: int
+    public_url: str
+    lan_url: str
 
     @property
     def notes_dir(self) -> Path:
@@ -79,6 +81,14 @@ class Settings:
     @property
     def state_file(self) -> Path:
         return self.data_dir / "state.json"
+
+    @property
+    def prefs_file(self) -> Path:
+        return self.data_dir / "prefs.json"
+
+    @property
+    def books_dir(self) -> Path:
+        return self.data_dir / "books"
 
 
 def load() -> Settings:
@@ -108,7 +118,9 @@ def load() -> Settings:
         calendar_ics=_get("STICKY_CALENDAR_ICS", ""),
         deck=tuple(p.strip() for p in _get("STICKY_DECK", "board,today,countdown,photo,note").split(",") if p.strip()),
         approve_wait=int(_get("STICKY_APPROVE_WAIT", "45")),
+        public_url=_get("STICKY_PUBLIC_URL", ""),
+        lan_url=_get("STICKY_LAN_URL", ""),
     )
-    for d in (s.data_dir, s.notes_dir, s.audio_dir, s.firmware_dir, s.fridge_dir):
+    for d in (s.data_dir, s.notes_dir, s.audio_dir, s.firmware_dir, s.fridge_dir, s.books_dir):
         d.mkdir(parents=True, exist_ok=True)
     return s
