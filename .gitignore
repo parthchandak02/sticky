@@ -16,3 +16,4 @@ screens/out/jobs.json
 screens/out/img/live-*
 firmware/.pio/
 firmware/platformio.local.ini
+.claude/worktrees/
